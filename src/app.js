@@ -1,5 +1,6 @@
 import { groups, days, builtins, initialState, isState, uid, localDate, weekDates, toKg, fromKg, round, volume, newSet, newDraft } from './data.js';
 import { icon } from './icons.js';
+import { createScreens } from './screens.js';
 
 const KEY = 'dummibell.workspace.v1';
 const app = document.querySelector('#app');
@@ -18,7 +19,8 @@ try {
     else { state = initialState(); storageIssue = true; }
   } else state = initialState();
 } catch { state = initialState(); storageIssue = true; }
-let route = 'home', detailId = '', editor = null, confirmAction = null;
+let route = 'home', detailId = '', editor = null, confirmAction = null, activeIndex = 0;
+let editorDirty = false, confirmCancel = null, modalTimer;
 let libraryQuery = '', libraryGroup = '', progressExercise = '';
 let toastTimer;
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -54,8 +56,8 @@ function applyTheme() {
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 function readRoute() {
   const [page, id] = location.hash.slice(1).split('/');
-  route = ['home', 'workouts', 'library', 'progress', 'profile', 'tracker', 'session'].includes(page) ? page : 'home';
-  detailId = id ?? '';
+  route = Object.hasOwn(labels, page) ? page : 'home';
+  try { detailId = decodeURIComponent(id ?? ''); } catch { detailId = ''; }
   render();
 }
 function go(page, id = '') {
@@ -63,22 +65,30 @@ function go(page, id = '') {
   if (location.hash === hash) readRoute(); else location.hash = hash;
   window.scrollTo({ top: 0, behavior: 'instant' });
 }
-const labels = { home: 'Home', workouts: 'Workouts', library: 'Exercise library', progress: 'Progress', profile: 'Profile', tracker: 'Active workout', session: 'Session details' };
+const labels = { home: 'Home', workouts: 'Training', workout: 'Routine', library: 'Exercise library', progress: 'Progress',
+  profile: 'Profile', settings: 'Settings', data: 'Data management', tracker: 'Active workout', session: 'Session details',
+  frequency: 'Weekly frequency', 'exercise-progress': 'Weight progression', records: 'Personal records',
+  history: 'Training history', finished: 'Workout complete' };
+const parents = { workout: 'workouts', library: 'workouts', settings: 'profile', data: 'settings',
+  frequency: 'progress', 'exercise-progress': 'progress', records: 'progress', history: 'progress',
+  session: 'history', finished: 'home', tracker: 'workouts' };
 const navItems = [['home', 'home'], ['workouts', 'workout'], ['progress', 'chart'], ['profile', 'user']];
 function navButton(page, symbol) {
-  const active = route === page || (page === 'workouts' && ['library', 'tracker', 'session'].includes(route));
+  const active = route === page || (page === 'workouts' && ['library', 'workout', 'tracker'].includes(route)) ||
+    (page === 'progress' && ['frequency', 'exercise-progress', 'records', 'history', 'session'].includes(route)) ||
+    (page === 'profile' && ['settings', 'data'].includes(route));
   return `<button class="nav-item ${active ? 'active' : ''}" data-go="${page}" ${active ? 'aria-current="page"' : ''}><span class="nav-symbol">${icon(symbol, 22)}</span><span>${labels[page]}</span></button>`;
 }
 function shell(content) {
-  const initials = state.user.name.trim().split(/\s+/).filter(Boolean).map(s => s[0]).slice(0, 2).join('').toUpperCase();
+  const parent = parents[route];
   return `<div class="shell">
     <div class="main-area">
-      <header class="topbar"><button class="brand" data-go="home" aria-label="FORMA home">FORMA</button>
-      <div class="top-actions"><span class="top-date">${icon('calendar', 16)}${fmtDate(new Date(), { weekday: 'short', month: 'short', day: 'numeric' })}</span>
-      <button class="avatar" data-go="profile" aria-label="Open profile">${initials ? esc(initials) : icon('user', 19)}</button></div></header>
+      <header class="topbar">${parent ? `<button class="back-button" data-go="${parent}"><span class="back-chevron">${icon('chevron', 17)}</span> ${labels[parent]}</button>` :
+        '<button class="brand" data-go="home" aria-label="FORMA home">FORMA</button>'}
+      ${route === 'home' ? `<span class="top-date">${fmtDate(new Date(), { weekday: 'short', month: 'short', day: 'numeric' })}</span>` : ''}</header>
       <main class="content" id="main-content">${storageIssue ? '<div class="notice" role="alert">Saved data could not be loaded or stored. Export a copy from Profile before making changes.</div>' : ''}${content}</main>
     </div>
-    <nav class="glass-nav" aria-label="Main navigation">${navItems.map(([p, i]) => navButton(p, i)).join('')}</nav>
+    ${route === 'tracker' || route === 'finished' ? '' : `<nav class="glass-nav" aria-label="Main navigation">${navItems.map(([p, i]) => navButton(p, i)).join('')}</nav>`}
   </div>`;
 }
 const button = (label, action, symbol, kind = 'primary', extra = '') => `<button type="button" class="btn ${kind}" data-action="${action}" ${extra}>${symbol ? icon(symbol, 18) : ''}<span>${label}</span></button>`;
@@ -95,65 +105,8 @@ function weekInfo() {
   const sessions = state.sessions.filter(s => keys.includes(localDate(s.date)));
   return { dates, keys, sessions };
 }
-function home() {
-  const { dates, keys, sessions } = weekInfo();
-  const today = days[(new Date().getDay() + 6) % 7];
-  const planned = state.workouts.find(w => w.days.includes(today)) ?? state.workouts[0];
-  const scheduled = planned?.days.includes(today);
-  const name = state.user.name.trim().split(/\s+/)[0];
-  const goal = Number(state.user.preferences.weeklyGoal) || 3;
-  const totalSets = state.sessions.reduce((n, s) => n + s.exercises.reduce((a, e) => a + e.sets.filter(x => x.completed).length, 0), 0);
-  const totalVolume = state.sessions.reduce((n, s) => n + volume(s.exercises), 0);
-  const hero = state.draft ? `<div class="hero-copy"><div class="hero-eyebrow"><i></i> In progress</div><h2>${esc(state.draft.name)}</h2><p>Your workout is saved and ready to resume.</p>${button('Resume workout', 'resume', 'play', 'lime')}</div>` :
-    planned ? `<div class="hero-copy"><div class="hero-eyebrow"><i></i> ${scheduled ? "Today's workout" : 'Suggested workout'}</div><h2>${esc(planned.name)}</h2><p>${esc(planned.description || 'Your next training session is ready.')}</p>
-    <div class="hero-meta">${icon('layers', 16)} ${countText(planned.exercises.length, 'exercise')} <span>·</span> ${planned.starter ? 'Starter routine' : 'Your routine'}</div>
-    ${button('Start workout', 'start', 'play', 'lime', 'data-id="' + esc(planned.id) + '"')}</div>` :
-    `<div class="hero-copy"><div class="hero-eyebrow"><i></i> Training</div><h2>Start a workout</h2><p>Log a quick session or build a routine of your own.</p>${button('Start workout', 'start-picker', 'play', 'lime')}</div>`;
-  return pageHead('Training overview', name ? 'Welcome back, ' + esc(name) + '. Here’s your training at a glance.' : 'Your training, organized in one place.') +
-    `<section class="hero" aria-label="Next workout">${hero}</section>
-    <section class="panel weekly">${sectionHead('Weekly activity', fmtDate(dates[0]) + ' – ' + fmtDate(dates[6]), `<div class="goal-label"><strong>${sessions.length}</strong> / ${goal} sessions</div>`)}
-    <div class="week-grid">${dates.map((d, i) => {
-      const count = sessions.filter(s => localDate(s.date) === keys[i]).length;
-      return `<div class="day ${keys[i] === localDate() ? 'today' : ''} ${count ? 'trained' : ''}"><span>${days[i].slice(0, 3)}</span><strong>${d.getDate()}</strong><div class="day-track"><i></i></div><small>${count ? count + (count === 1 ? ' session' : ' sessions') : keys[i] === localDate() ? 'Today' : '—'}</small></div>`;
-    }).join('')}</div></section>
-    <section class="stats-section">${sectionHead('Training stats', 'Your all-time totals', button('View progress', 'go-progress', 'arrow', 'text-btn'))}
-    <div class="stats-grid">${statCard('workout', 'Workouts', state.sessions.length, 'Sessions completed')}${statCard('layers', 'Sets', totalSets, 'Sets completed')}${statCard('activity', 'Volume', weightText(totalVolume) + ' <small>' + unit() + '</small>', 'Weight × reps')}</div></section>
-    <section class="recent">${sectionHead('Recent sessions', 'Your latest training history')}${state.sessions.length ? '<div class="panel session-list">' + sortedSessions().slice(0, 4).map(sessionRow).join('') + '</div>' :
-      '<div class="panel">' + empty('clock', 'No sessions yet', 'Your completed workouts will appear here.') + '</div>'}</section>`;
-}
 function sessionRow(s) {
   return `<button class="session-row" data-action="session" data-id="${esc(s.id)}"><span class="row-icon">${icon('workout')}</span><span class="row-copy"><strong>${esc(s.name)}</strong><small>${fmtDate(s.date)} · ${durationText(s.duration)}</small></span><span class="row-end">${weightText(volume(s.exercises))} ${unit()} ${icon('chevron', 16)}</span></button>`;
-}
-function workouts() {
-  return pageHead('Workouts', 'Build and manage your training routines.', button('New workout', 'new-workout', 'plus')) +
-    `<div class="toolbar"><div class="segmented"><button class="selected" data-go="workouts">Routines</button><button data-go="library">Exercise library</button></div>
-    ${button('Quick workout', 'start-picker', 'play', 'secondary')}</div>
-    <div class="routine-grid">${state.workouts.map(w => `<article class="routine-card">
-      <div class="routine-top"><div class="stat-icon">${icon('workout')}</div><span class="tag">${w.starter ? 'Starter' : 'Routine'}</span></div>
-      <h2>${esc(w.name)}</h2><p>${esc(w.description || 'No description added.')}</p>
-      <div class="routine-meta">${icon('layers', 16)} ${countText(w.exercises.length, 'exercise')}</div>
-      <div class="routine-meta">${icon('calendar', 16)} ${w.days.length ? w.days.map(d => d.slice(0, 3)).join(', ') : 'No days assigned'}</div>
-      <div class="card-actions">${button('Start', 'start', 'play', 'primary', 'data-id="' + esc(w.id) + '"')}
-      ${['edit', 'copy', 'trash'].map(a => `<button class="icon-btn" data-action="${a}-workout" data-id="${esc(w.id)}" aria-label="${a === 'edit' ? 'Edit' : a === 'copy' ? 'Duplicate' : 'Delete'} ${esc(w.name)}" title="${a === 'edit' ? 'Edit' : a === 'copy' ? 'Duplicate' : 'Delete'}">${icon(a, 18)}</button>`).join('')}</div>
-    </article>`).join('')}</div>
-    ${state.workouts.length ? '' : '<div class="panel">' + empty('workout', 'No routines yet', 'Create a workout to plan your training.', button('New workout', 'new-workout', 'plus')) + '</div>'}`;
-}
-function libraryCards() {
-  const q = libraryQuery.trim().toLowerCase();
-  const list = allExercises().filter(e => (!libraryGroup || e.muscleGroup === libraryGroup) &&
-    (!q || [e.name, e.muscleGroup, e.equipment].some(v => v.toLowerCase().includes(q))));
-  return list.length ? list.map(e => `<article class="exercise-card"><div class="exercise-title"><div class="stat-icon">${icon('workout', 18)}</div>
-    <span class="tag">${esc(e.muscleGroup)}</span></div><h2>${esc(e.name)}</h2><div class="equipment">${esc(e.equipment)} · ${esc(e.category || 'Strength')}</div>
-    <p>${esc(e.description || 'No instructions added.')}</p>
-    ${state.customExercises.some(x => x.id === e.id) ? `<div class="card-actions"><button class="icon-btn" data-action="edit-exercise" data-id="${esc(e.id)}" aria-label="Edit exercise">${icon('edit', 18)}</button>
-    <button class="icon-btn" data-action="delete-exercise" data-id="${esc(e.id)}" aria-label="Delete exercise">${icon('trash', 18)}</button></div>` : ''}</article>`).join('') :
-    '<div class="panel">' + empty('search', 'No matching exercises', 'Try another search or muscle group.') + '</div>';
-}
-function library() {
-  return pageHead('Exercise library', 'Explore movements by muscle group and equipment.', button('Add exercise', 'new-exercise', 'plus')) +
-    `<div class="filters"><label class="search-field">${icon('search', 19)}<input id="library-search" type="search" placeholder="Search exercises" value="${esc(libraryQuery)}" aria-label="Search exercises"></label>
-    <select id="library-group" aria-label="Filter by muscle group"><option value="">All muscle groups</option>${groups.map(g => `<option ${g === libraryGroup ? 'selected' : ''}>${g}</option>`).join('')}</select></div>
-    <div class="exercise-grid" id="library-cards">${libraryCards()}</div>`;
 }
 function historyFor(id) {
   return sortedSessions().flatMap(s => s.exercises.filter(e => e.exerciseId === id).map(e => ({
@@ -187,71 +140,6 @@ function weeklyFrequency() {
     <strong>${w.count}</strong><div class="frequency-track"><i style="height:${w.count / max * 100}%"></i></div>
     <small>${fmtDate(w.start)}</small></div>`).join('')}</div>`;
 }
-function progress() {
-  const { sessions: weekly } = weekInfo();
-  const total = state.sessions.reduce((n, s) => n + volume(s.exercises), 0);
-  const ids = [...new Set(sortedSessions().flatMap(s => s.exercises.map(e => e.exerciseId)))];
-  if (!ids.includes(progressExercise)) progressExercise = ids[0] ?? '';
-  const history = historyFor(progressExercise);
-  const points = [...history].reverse().map(h => ({ date: h.session.date, weight: Math.max(...h.sets.map(s => s.weight)) }));
-  const record = points.length ? Math.max(...points.map(p => p.weight)) : null;
-  const records = ids.map(id => ({ id, weight: Math.max(...historyFor(id).flatMap(h => h.sets.map(s => s.weight)), 0) }))
-    .filter(r => r.weight > 0).sort((a, b) => (exercise(a.id)?.name ?? '').localeCompare(exercise(b.id)?.name ?? ''));
-  return pageHead('Progress', 'Understand your training over time.') +
-    `<div class="stats-grid">${statCard('workout', 'Workouts', state.sessions.length, 'All time')}${statCard('calendar', 'This week', weekly.length, 'Sessions completed')}${statCard('activity', 'Volume', weightText(total) + ' <small>' + unit() + '</small>', 'Weight × reps')}</div>
-    <section class="panel progress-panel">${sectionHead('Weekly frequency', 'Sessions completed over the last six weeks')}
-    ${state.sessions.length ? weeklyFrequency() : empty('calendar', 'No weekly history yet', 'Your training frequency will appear here.')}</section>
-    <section class="panel progress-panel">${sectionHead('Weight progression', 'Highest recorded weight per session', ids.length ? `<select id="progress-exercise" aria-label="Select exercise">${ids.map(id => `<option value="${esc(id)}" ${id === progressExercise ? 'selected' : ''}>${esc(exercise(id)?.name ?? 'Unknown exercise')}</option>`).join('')}</select>` : '')}
-    ${record > 0 ? chart(points) + '<div class="record-line">' + icon('trophy', 18) + ' Personal record · ' + weightText(record) + ' ' + unit() + '</div>' : empty('chart', 'No weight progression yet', 'Record an external weight to see progression.')}</section>
-    <section class="panel progress-panel">${sectionHead('Personal records', 'Highest recorded weight for each exercise')}
-    ${records.length ? records.map(r => `<div class="history-row"><strong>${esc(exercise(r.id)?.name ?? 'Unknown exercise')}</strong><span>${weightText(r.weight)} ${unit()}</span></div>`).join('') :
-      empty('trophy', 'No weight records yet', 'Your highest recorded weights will appear here.')}</section>
-    <section class="recent">${sectionHead('Exercise history', 'Recorded sets for the selected exercise')}
-    <div class="panel">${history.length ? history.map(h => `<div class="history-row"><div><strong>${esc(h.session.name)}</strong><small>${fmtDate(h.session.date)} · ${countText(h.sets.length, 'set')}</small></div><strong>${weightText(Math.max(...h.sets.map(s => s.weight)))} ${unit()}</strong></div>`).join('') : empty('clock', 'No exercise history', 'Your recorded sets will appear here.')}</div></section>`;
-}
-function profile() {
-  const p = state.user.preferences;
-  return pageHead('Profile & settings', 'Manage your workspace and training preferences.') +
-    `<form id="profile-form" class="settings-form">
-    <section class="panel settings-panel">${sectionHead('Profile', 'Personalize your workspace')}
-    <label class="field">Display name<input name="name" maxlength="60" value="${esc(state.user.name)}" placeholder="Your name"></label></section>
-    <section class="panel settings-panel">${sectionHead('Training preferences')}
-    <div class="form-grid"><label class="field">Weight units<select name="unit"><option value="kg" ${unit() === 'kg' ? 'selected' : ''}>Kilograms (kg)</option><option value="lbs" ${unit() === 'lbs' ? 'selected' : ''}>Pounds (lbs)</option></select></label>
-    <label class="field">Rest timer<select name="restSeconds">${[30, 60, 90, 120, 180].map(n => `<option value="${n}" ${Number(p.restSeconds) === n ? 'selected' : ''}>${n} seconds</option>`).join('')}</select></label>
-    <label class="field">Weekly session goal<input type="number" name="weeklyGoal" min="1" max="14" required value="${esc(p.weeklyGoal || 3)}"></label></div></section>
-    <section class="panel settings-panel">${sectionHead('Appearance')}
-    <label class="field">Theme<select name="theme">${[['system', 'Use device setting'], ['light', 'Light'], ['dark', 'Dark']].map(([v, l]) => `<option value="${v}" ${p.theme === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label></section>
-    <button class="btn primary" type="submit">${icon('check', 18)} Save preferences</button></form>
-    <section class="panel settings-panel data-panel">${sectionHead('Data management', 'Your data stays in this browser on this device.')}
-    <div class="data-actions">${button('Export data', 'export', 'download', 'secondary')}${button('Import data', 'import', 'upload', 'secondary')}${button('Reset data', 'reset', 'trash', 'secondary danger')}
-    ${recoveryData !== null || unreadableData !== null ? button('Export recovery copy', 'export-recovery', 'download', 'secondary') : ''}</div>
-    <input type="file" id="import-file" accept="application/json,.json" hidden></section>
-    <div class="app-info">FORMA · Local workspace · Version 1.0</div>`;
-}
-function tracker() {
-  const d = state.draft;
-  if (!d) return pageHead('Active workout', 'Start a session to record your sets.') +
-    '<div class="panel">' + empty('workout', 'No active workout', 'Choose a routine or start a quick workout.', button('Start workout', 'start-picker', 'play')) + '</div>';
-  const done = d.exercises.reduce((n, e) => n + e.sets.filter(s => s.completed).length, 0);
-  return pageHead(esc(d.name), done + ' completed ' + (done === 1 ? 'set' : 'sets'),
-    '<div class="head-actions">' + button('Discard', 'discard', 'trash', 'secondary') + button('Finish workout', 'finish', 'check') + '</div>') +
-    `<div class="timer-bar">${icon('clock', 19)}<span>Rest timer</span><strong id="rest-count">${restText()}</strong>
-    ${button('Start rest', 'rest', null, 'secondary')}${button('Stop', 'stop-rest', null, 'text-btn')}</div>
-    <div class="tracker-list">${d.exercises.map((e, ei) => {
-      const prev = historyFor(e.exerciseId)[0];
-      return `<section class="panel tracker-card"><div class="section-head"><div><div class="mini-label">Exercise ${ei + 1}</div><h2>${esc(exercise(e.exerciseId)?.name ?? 'Unknown exercise')}</h2>
-      <p>${prev ? 'Previous: ' + prev.sets.map(s => weightText(s.weight) + ' ' + unit() + ' × ' + s.repetitions).join(' · ') : 'No previous performance'}</p></div>
-      <button class="icon-btn" data-action="remove-active-exercise" data-index="${ei}" aria-label="Remove exercise">${icon('trash', 18)}</button></div>
-      <div class="set-table"><div class="set-header"><span>Set</span><span>${unit()}</span><span>Reps</span><span>Done</span><span></span></div>
-      ${e.sets.map((s, si) => `<div class="set-row ${s.completed ? 'completed' : ''}"><strong>${si + 1}</strong>
-        <input aria-label="Set ${si + 1} weight" type="number" min="0" max="10000" step="any" required value="${round(fromKg(s.weight, unit()))}" data-set-field="weight" data-e="${ei}" data-s="${si}">
-        <input aria-label="Set ${si + 1} repetitions" type="number" min="1" max="10000" step="1" required value="${s.repetitions}" data-set-field="repetitions" data-e="${ei}" data-s="${si}">
-        <button class="check-btn ${s.completed ? 'checked' : ''}" data-action="toggle-set" data-e="${ei}" data-s="${si}" aria-label="Mark set ${si + 1} ${s.completed ? 'incomplete' : 'complete'}" aria-pressed="${s.completed}">${icon('check', 19)}</button>
-        <button class="icon-btn" data-action="remove-set" data-e="${ei}" data-s="${si}" aria-label="Remove set ${si + 1}">${icon('close', 16)}</button></div>`).join('')}</div>
-      ${button('Add set', 'add-set', 'plus', 'text-btn', 'data-e="' + ei + '"')}</section>`;
-    }).join('')}</div>
-    <div class="bottom-actions">${button('Add exercise', 'add-active-exercise', 'plus', 'secondary')}</div>`;
-}
 function restText() {
   const seconds = state.draft?.restUntil ? Math.max(0, Math.ceil((state.draft.restUntil - Date.now()) / 1000)) : 0;
   return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
@@ -268,18 +156,43 @@ function sessionDetails() {
 }
 function render() {
   applyTheme();
-  const views = { home, workouts, library, progress, profile, tracker, session: sessionDetails };
-  app.innerHTML = shell(views[route]());
+  app.innerHTML = shell(screens[route]());
   document.title = 'FORMA — ' + labels[route];
 }
-function showModal(title, body) {
+const screens = createScreens({ esc, button, pageHead, sectionHead, empty, exercise, allExercises, unit, weightText,
+  fmtDate, durationText, countText, sortedSessions, weekInfo, historyFor, chart, weeklyFrequency, restText,
+  sessionRow, sessionDetails, localDate, displayWeight: kg => round(fromKg(kg, unit())),
+  getState: () => state, getId: () => detailId, getIndex: () => activeIndex, getProgress: () => progressExercise,
+  getQuery: () => libraryQuery, getGroup: () => libraryGroup,
+  hasRecovery: () => recoveryData !== null || unreadableData !== null });
+function showModal(title, body, kind = 'sheet') {
+  clearTimeout(modalTimer);
+  modal.classList.remove('closing');
+  modal.dataset.kind = kind;
   modal.innerHTML = `<div class="modal-head"><h2 id="modal-title">${title}</h2><button class="icon-btn" data-action="close-modal" aria-label="Close dialog">${icon('close', 19)}</button></div>${body}`;
   if (!modal.open) modal.showModal();
 }
-function closeModal() { if (modal.open) modal.close(); }
-function confirmDialog(title, message, label, action) {
+function closeModal(immediate = false) {
+  if (!modal.open) return;
+  if (!immediate && modal.dataset.kind === 'editor-picker') { renderEditor(); return; }
+  if (!immediate && modal.dataset.kind === 'confirm' && confirmCancel) {
+    const cancel = confirmCancel; confirmCancel = null; cancel(); return;
+  }
+  if (!immediate && modal.dataset.kind === 'full' && editorDirty) {
+    confirmDialog('Discard changes?', 'Your unsaved routine changes will be lost.', 'Discard changes',
+      () => { editorDirty = false; closeModal(true); }, () => renderEditor());
+    return;
+  }
+  if (immediate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    clearTimeout(modalTimer); modal.close(); modal.classList.remove('closing'); return;
+  }
+  modal.classList.add('closing');
+  modalTimer = setTimeout(() => { modal.close(); modal.classList.remove('closing'); }, 150);
+}
+function confirmDialog(title, message, label, action, cancel = null) {
   confirmAction = action;
-  showModal(title, `<p class="modal-description">${message}</p><div class="modal-actions">${button('Cancel', 'close-modal', null, 'secondary')}${button(label, 'confirm', null, 'primary')}</div>`);
+  confirmCancel = cancel;
+  showModal(title, `<p class="modal-description">${message}</p><div class="modal-actions">${button('Cancel', 'cancel-confirm', null, 'secondary')}${button(label, 'confirm', null, 'primary')}</div>`, 'confirm');
 }
 function optionsFor(exclude = []) {
   return groups.map(g => {
@@ -290,6 +203,7 @@ function optionsFor(exclude = []) {
 function editWorkout(id) {
   const existing = state.workouts.find(w => w.id === id);
   editor = existing ? structuredClone(existing) : { id: uid(), name: '', description: '', exercises: [], days: [], createdAt: new Date().toISOString(), starter: false };
+  editorDirty = false;
   renderEditor();
 }
 function syncEditor() {
@@ -310,8 +224,8 @@ function renderEditor() {
       <button type="button" class="icon-btn" data-action="editor-up" data-index="${i}" aria-label="Move up" ${i === 0 ? 'disabled' : ''}>${icon('up', 16)}</button>
       <button type="button" class="icon-btn" data-action="editor-down" data-index="${i}" aria-label="Move down" ${i === editor.exercises.length - 1 ? 'disabled' : ''}>${icon('down', 16)}</button>
       <button type="button" class="icon-btn" data-action="editor-remove" data-index="${i}" aria-label="Remove exercise">${icon('close', 16)}</button></div>`).join('')}</div>
-    <div class="inline-field"><select id="editor-exercise" aria-label="Exercise to add"><option value="">Choose exercise</option>${optionsFor(editor.exercises)}</select>${button('Add', 'editor-add', 'plus', 'secondary')}</div></fieldset>
-    <div class="modal-actions">${button('Cancel', 'close-modal', null, 'secondary')}<button class="btn primary" type="submit">${icon('check', 18)} Save workout</button></div></form>`);
+    ${button('Add exercise', 'editor-pick', 'plus', 'secondary')}</fieldset>
+    <div class="modal-actions">${button('Cancel', 'close-modal', null, 'secondary')}<button class="btn primary" type="submit">${icon('check', 18)} Save workout</button></div></form>`, 'full');
 }
 function exerciseForm(id) {
   const e = state.customExercises.find(x => x.id === id);
@@ -332,21 +246,84 @@ function startWorkout(id) {
   const w = state.workouts.find(x => x.id === id);
   if (id && !w) return;
   const begin = () => {
-    state.draft = newDraft(w, sortedSessions()); save(); closeModal(); go('tracker');
+    activeIndex = 0; state.draft = newDraft(w, sortedSessions()); save(); closeModal(true); go('tracker');
   };
   if (state.draft) confirmDialog('Replace active workout?', 'Your current unfinished workout will be discarded.', 'Replace workout', begin);
   else begin();
 }
+function actionSheet(title, rows) {
+  showModal(title, `<div class="picker-list">${rows.map(([label, action, id = '', extra = '']) =>
+    `<button class="picker-row ${extra}" data-action="${action}" data-id="${esc(id)}"><span>${label}</span>${icon('chevron', 17)}</button>`).join('')}</div>`);
+}
+function settingForm(key) {
+  const p = state.user.preferences;
+  const config = {
+    name: ['Display name', `<input name="value" maxlength="60" autocomplete="given-name" value="${esc(state.user.name)}" placeholder="Your name">`],
+    unit: ['Weight units', `<select name="value">${[['kg','Kilograms (kg)'],['lbs','Pounds (lbs)']].map(([v,l]) => `<option value="${v}" ${p.unit === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`],
+    rest: ['Rest timer', `<select name="value">${[30,60,90,120,180].map(v => `<option value="${v}" ${p.restSeconds === v ? 'selected' : ''}>${v} seconds</option>`).join('')}</select>`],
+    goal: ['Weekly goal', `<input name="value" type="number" inputmode="numeric" min="1" max="14" required value="${p.weeklyGoal}">`],
+    theme: ['Theme', `<select name="value">${[['light','Light'],['dark','Dark'],['system','Device setting']].map(([v,l]) => `<option value="${v}" ${p.theme === v ? 'selected' : ''}>${l}</option>`).join('')}</select>`]
+  }[key];
+  if (!config) return;
+  showModal(config[0], `<form id="setting-form" data-key="${key}"><label class="field">${config[0]}${config[1]}</label>
+    <div class="modal-actions">${button('Cancel', 'close-modal', null, 'secondary')}<button class="btn primary" type="submit">Save</button></div></form>`);
+}
+modal.addEventListener('cancel', event => { event.preventDefault(); closeModal(); });
 document.addEventListener('click', event => {
   const goButton = event.target.closest('[data-go]');
-  if (goButton) { closeModal(); go(goButton.dataset.go); return; }
+  if (goButton) { closeModal(true); go(goButton.dataset.go, goButton.dataset.id ?? ''); return; }
   const el = event.target.closest('[data-action]');
   if (!el || el.disabled) return;
   const a = el.dataset.action, id = el.dataset.id;
   const i = Number(el.dataset.index), ei = Number(el.dataset.e), si = Number(el.dataset.s);
   const d = state.draft;
-  if (a === 'close-modal') { closeModal(); return; }
-  if (a === 'confirm') { const action = confirmAction; confirmAction = null; closeModal(); action?.(); return; }
+  if (a === 'close-modal') {
+    if (modal.dataset.kind === 'confirm' && confirmCancel) { const cancel = confirmCancel; confirmCancel = null; cancel(); }
+    else closeModal();
+    return;
+  }
+  if (a === 'cancel-confirm') { const cancel = confirmCancel; confirmCancel = null; if (cancel) cancel(); else closeModal(); return; }
+  if (a === 'confirm') { const action = confirmAction; confirmAction = null; confirmCancel = null; closeModal(true); action?.(); return; }
+  if (a.startsWith('setting-')) { settingForm(a.slice(8)); return; }
+  if (a === 'start-quick') { startWorkout(''); return; }
+  if (a === 'finish-home') { go('home'); return; }
+  if (a === 'workout-options') {
+    actionSheet('Routine options', [['Edit routine', 'edit-workout', id], ['Duplicate', 'copy-workout', id], ['Delete routine', 'trash-workout', id, 'danger']]); return;
+  }
+  if (a === 'exercise-detail') {
+    const e = exercise(id); if (!e) return;
+    const custom = state.customExercises.some(x => x.id === id);
+    showModal(esc(e.name), `<p class="modal-description">${esc(e.muscleGroup)} · ${esc(e.equipment)} · ${esc(e.category || 'Strength')}</p>
+      <p>${esc(e.description || 'No instructions added.')}</p>
+      ${custom ? `<div class="modal-actions">${button('Edit', 'edit-exercise', 'edit', 'secondary', 'data-id="' + esc(id) + '"')}
+      ${button('Delete', 'delete-exercise', 'trash', 'secondary danger', 'data-id="' + esc(id) + '"')}</div>` : ''}`); return;
+  }
+  if (a === 'choose-active' && d) {
+    showModal('Exercises', `<div class="picker-list">${d.exercises.map((e, n) =>
+      `<button class="picker-row" data-action="select-active" data-index="${n}"><span>${esc(exercise(e.exerciseId)?.name ?? '')}</span>${n === activeIndex ? icon('check', 17) : ''}</button>`).join('')}</div>
+      <div class="modal-actions">${button('Add exercise', 'add-active-exercise', 'plus', 'secondary')}</div>`); return;
+  }
+  if (a === 'select-active' || a === 'previous-exercise' || a === 'next-exercise') {
+    activeIndex = a === 'select-active' ? i : Math.max(0, Math.min((d?.exercises.length ?? 1) - 1, activeIndex + (a === 'next-exercise' ? 1 : -1)));
+    closeModal(true); render(); window.scrollTo(0, 0); return;
+  }
+  if (a === 'tracker-options') {
+    actionSheet('Workout options', [['Add exercise', 'add-active-exercise'], ['Remove current exercise', 'remove-current'], ['Discard workout', 'discard', '', 'danger']]); return;
+  }
+  if (a === 'remove-current') {
+    if (!d?.exercises[activeIndex]) { closeModal(); return; }
+    confirmDialog('Remove exercise?', 'Its sets will be removed from this workout.', 'Remove', () => {
+      d.exercises.splice(activeIndex, 1); activeIndex = Math.max(0, activeIndex - 1); changed('Exercise removed');
+    }); return;
+  }
+  if (a === 'editor-pick' && editor) {
+    syncEditor(); editorDirty = true;
+    showModal('Add exercise', `<div class="picker-list">${allExercises().filter(e => !editor.exercises.includes(e.id)).map(e =>
+      `<button class="picker-row" data-action="editor-select" data-id="${esc(e.id)}"><span>${esc(e.name)}</span>${icon('plus', 17)}</button>`).join('')}</div>
+      <div class="modal-actions">${button('Back to routine', 'editor-return', null, 'secondary')}</div>`, 'editor-picker'); return;
+  }
+  if (a === 'editor-select' && editor) { editor.exercises.push(id); renderEditor(); return; }
+  if (a === 'editor-return' && editor) { renderEditor(); return; }
   if (a === 'go-progress') { go('progress'); return; }
   if (a === 'resume') { go('tracker'); return; }
   if (a === 'start-picker') { startPicker(); return; }
@@ -355,16 +332,17 @@ document.addEventListener('click', event => {
   if (a === 'copy-workout') {
     const w = state.workouts.find(x => x.id === id); if (!w) return;
     state.workouts.push({ ...structuredClone(w), id: uid(), name: w.name + ' (copy)', days: [], starter: false, createdAt: new Date().toISOString() });
-    changed('Workout duplicated'); return;
+    closeModal(true); changed('Workout duplicated'); go('workouts'); return;
   }
   if (a === 'trash-workout') {
     const w = state.workouts.find(x => x.id === id); if (!w) return;
     confirmDialog('Delete workout?', 'Delete “' + esc(w.name) + '”? Completed sessions will remain in your history.', 'Delete workout', () => {
-      state.workouts = state.workouts.filter(x => x.id !== id); changed('Workout deleted');
+      state.workouts = state.workouts.filter(x => x.id !== id); changed('Workout deleted'); go('workouts');
     }); return;
   }
   if (a.startsWith('editor-') && editor) {
     syncEditor();
+    editorDirty = true;
     if (a === 'editor-add') {
       const selected = modal.querySelector('#editor-exercise').value;
       if (!selected) { toast('Choose an exercise first'); return; }
@@ -417,7 +395,7 @@ document.addEventListener('click', event => {
     confirmDialog('Finish workout?', 'Only completed sets will be saved to your history.', 'Save session', () => {
       const session = { id: d.id, workoutId: d.workoutId, name: d.name, date: new Date().toISOString(),
         duration: Math.max(0, Math.floor((Date.now() - Date.parse(d.startedAt)) / 1000)), exercises, totalVolume: volume(exercises) };
-      state.sessions.push(session); state.draft = null; save(); go('session', session.id); toast('Workout saved');
+      state.sessions.push(session); state.draft = null; save(); go('finished', session.id); toast('Workout saved');
     }); return;
   }
   if (a === 'session') { go('session', id); return; }
@@ -443,8 +421,9 @@ document.addEventListener('click', event => {
 });
 document.addEventListener('input', event => {
   const el = event.target;
+  if (el.closest('#workout-form')) editorDirty = true;
   if (el.id === 'library-search') {
-    libraryQuery = el.value; document.querySelector('#library-cards').innerHTML = libraryCards();
+    libraryQuery = el.value; document.querySelector('#library-cards').innerHTML = screens.libraryCards();
   }
   if (el.dataset.setField && state.draft) {
     const s = state.draft.exercises[Number(el.dataset.e)]?.sets[Number(el.dataset.s)];
@@ -457,7 +436,8 @@ document.addEventListener('input', event => {
 });
 document.addEventListener('change', async event => {
   const el = event.target;
-  if (el.id === 'library-group') { libraryGroup = el.value; document.querySelector('#library-cards').innerHTML = libraryCards(); }
+  if (el.closest('#workout-form')) editorDirty = true;
+  if (el.id === 'library-group') { libraryGroup = el.value; document.querySelector('#library-cards').innerHTML = screens.libraryCards(); }
   if (el.id === 'progress-exercise') { progressExercise = el.value; render(); }
   if (el.dataset.setField && !el.validity.valid && state.draft) { render(); toast('Enter a valid set value.'); }
   if (el.id === 'import-file' && el.files[0]) {
@@ -475,7 +455,7 @@ document.addEventListener('change', async event => {
 });
 document.addEventListener('submit', event => {
   const form = event.target;
-  if (!['workout-form', 'exercise-form', 'active-exercise-form', 'profile-form'].includes(form.id)) return;
+  if (!['workout-form', 'exercise-form', 'active-exercise-form', 'setting-form'].includes(form.id)) return;
   event.preventDefault();
   if (!form.reportValidity()) return;
   const fd = new FormData(form);
@@ -485,7 +465,7 @@ document.addEventListener('submit', event => {
     editor.name = editor.name.trim(); editor.description = editor.description.trim();
     const index = state.workouts.findIndex(w => w.id === editor.id);
     if (index >= 0) state.workouts[index] = editor; else state.workouts.push(editor);
-    closeModal(); changed('Workout saved'); return;
+    editorDirty = false; closeModal(true); changed('Workout saved'); return;
   }
   if (form.id === 'exercise-form') {
     const name = String(fd.get('name')).trim(), equipment = String(fd.get('equipment')).trim();
@@ -500,13 +480,18 @@ document.addEventListener('submit', event => {
     const id = fd.get('exercise');
     if (!exercise(id)) return;
     state.draft.exercises.push({ exerciseId: id, sets: [newSet(), newSet(), newSet()] });
-    closeModal(); changed('Exercise added'); return;
+    activeIndex = state.draft.exercises.length - 1;
+    closeModal(true); changed('Exercise added'); return;
   }
-  if (form.id === 'profile-form') {
-    state.user.name = String(fd.get('name')).trim();
-    state.user.preferences = { theme: fd.get('theme'), unit: fd.get('unit'),
-      restSeconds: Number(fd.get('restSeconds')), weeklyGoal: Number(fd.get('weeklyGoal')) };
-    changed('Preferences saved');
+  if (form.id === 'setting-form') {
+    const key = form.dataset.key, value = String(fd.get('value') ?? '').trim();
+    if (key === 'name') state.user.name = value;
+    else if (key === 'unit' && ['kg', 'lbs'].includes(value)) state.user.preferences.unit = value;
+    else if (key === 'theme' && ['light', 'dark', 'system'].includes(value)) state.user.preferences.theme = value;
+    else if (key === 'rest' && [30, 60, 90, 120, 180].includes(Number(value))) state.user.preferences.restSeconds = Number(value);
+    else if (key === 'goal' && Number.isInteger(Number(value)) && Number(value) >= 1 && Number(value) <= 14) state.user.preferences.weeklyGoal = Number(value);
+    else return;
+    closeModal(true); changed('Setting saved');
   }
 });
 window.addEventListener('hashchange', readRoute);
