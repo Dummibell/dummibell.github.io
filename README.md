@@ -1,16 +1,16 @@
-# Dummibell
+# FORMA
 
-A local-first workout planner and training journal. Dummibell includes a training dashboard, editable routines, a searchable exercise library, a set tracker with a rest timer, and progress views based on recorded sessions.
+FORMA is a local-first workout planner and training journal with a responsive, iPhone-oriented interface.
 
 ## Run locally
 
-Install Node.js 20 or newer, then run
+Use Node.js 20 or newer and run
 
 ```sh
 npm start
 ```
 
-Open [http://127.0.0.1:5173](http://127.0.0.1:5173). No dependency installation or build step is required. Set the `PORT` environment variable to use another port.
+Open [http://127.0.0.1:5173](http://127.0.0.1:5173). No dependency installation or build step is required. Set `PORT` to choose another port.
 
 ## Tests
 
@@ -18,25 +18,27 @@ Open [http://127.0.0.1:5173](http://127.0.0.1:5173). No dependency installation 
 npm test
 ```
 
-The tests cover the initial workspace, date calculations, unit conversion, completed-set volume, draft creation, and import validation.
+Tests cover workspace data, calculations, draft creation, and Home Screen assets.
 
-## GitHub Pages
+## GitHub Pages and Home Screen
 
-The app is static. Publish the repository root using GitHub Pages from the desired branch. Relative asset paths support both a user-site root and a project-site subdirectory. Navigation uses URL fragments, so no server-side route rewrites are needed.
+Publish the repository root using GitHub Pages. Relative paths support a site root or project subdirectory. Navigation uses URL fragments.
+
+The manifest requests standalone display. On iPhone, use Safari’s Share menu and Add to Home Screen. The supplied artwork is preserved in `assets/forma-icon-source.png` and resized without cropping for the 180, 192, and 512 pixel icons. The service worker caches the app shell for offline use after a successful initial load. Increment the cache version in `sw.js` when changing the shell for a release.
 
 ## Data and behavior
 
-- The browser stores the workspace and unfinished workout in localStorage. Data is specific to the browser and site origin and can be removed by clearing browser data.
-- Profile settings provide JSON export and import for backup and transfer. Import replaces the current workspace after confirmation.
-- Three editable starter routines and a built-in exercise catalog are provided. Training statistics begin empty.
-- Weights are stored in kilograms and displayed in the selected unit. Volume is the sum of external weight times repetitions for completed sets. Bodyweight sets may be recorded with zero external weight.
-- Session duration measures elapsed time from starting to finishing, including any time spent away from the app. A rest timer uses the selected duration.
-- There are no accounts, server storage, or cloud synchronization.
+- Workouts, custom exercises, history, preferences, and the active draft are stored in the browser’s localStorage.
+- The original `dummibell.workspace.v1` storage key is retained so existing workspaces load after the rebrand.
+- Profile settings provide JSON export and import for backup and transfer.
+- Weights are stored in kilograms and displayed in the selected unit. Volume sums external weight times repetitions for completed sets.
+- There are no accounts or cloud synchronization. Browser data can be cleared by the device or user, so keep an export of important history.
+- Press feedback uses short visual transitions and respects reduced-motion preferences. No native haptic integration is available.
 
 ## Structure
 
-- `index.html` and `styles.css` provide the application shell and responsive design system.
-- `src/app.js` handles views, navigation, forms, and local persistence.
-- `src/data.js` contains the data model, starter catalog, and calculations.
-- `src/icons.js` contains the interface icons.
-- `assets/` contains the brand mark and custom training illustration.
+- `index.html`, `styles.css`, and `manifest.webmanifest` define the shell, design system, and installation metadata.
+- `src/app.js` handles views, navigation, forms, and persistence.
+- `src/data.js` contains the data model, exercise catalog, and calculations.
+- `src/icons.js` contains interface icons.
+- `sw.js` provides offline shell caching.

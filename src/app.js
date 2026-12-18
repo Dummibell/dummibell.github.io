@@ -1,5 +1,5 @@
 import { groups, days, builtins, initialState, isState, uid, localDate, weekDates, toKg, fromKg, round, volume, newSet, newDraft } from './data.js';
-import { icon, mark } from './icons.js';
+import { icon } from './icons.js';
 
 const KEY = 'dummibell.workspace.v1';
 const app = document.querySelector('#app');
@@ -49,6 +49,7 @@ function changed(message) { const ok = save(); render(); if (message && ok) toas
 function applyTheme() {
   const theme = state.user.preferences.theme;
   document.documentElement.dataset.theme = theme === 'dark' || theme === 'light' ? theme : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  document.querySelector('meta[name="theme-color"]').content = document.documentElement.dataset.theme === 'dark' ? '#242321' : '#FAF9F6';
 }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
 function readRoute() {
@@ -66,24 +67,18 @@ const labels = { home: 'Home', workouts: 'Workouts', library: 'Exercise library'
 const navItems = [['home', 'home'], ['workouts', 'workout'], ['progress', 'chart'], ['profile', 'user']];
 function navButton(page, symbol) {
   const active = route === page || (page === 'workouts' && ['library', 'tracker', 'session'].includes(route));
-  return `<button class="nav-item ${active ? 'active' : ''}" data-go="${page}" ${active ? 'aria-current="page"' : ''}>${icon(symbol)}<span>${labels[page]}</span></button>`;
+  return `<button class="nav-item ${active ? 'active' : ''}" data-go="${page}" ${active ? 'aria-current="page"' : ''}><span class="nav-symbol">${icon(symbol, 22)}</span><span>${labels[page]}</span></button>`;
 }
 function shell(content) {
   const initials = state.user.name.trim().split(/\s+/).filter(Boolean).map(s => s[0]).slice(0, 2).join('').toUpperCase();
   return `<div class="shell">
-    <aside class="sidebar">
-      <button class="brand" data-go="home" aria-label="Dummibell home">${mark()}<span>Dummibell<span class="brand-period">.</span></span></button>
-      <div class="side-section"><div class="side-label">Workspace</div><nav aria-label="Main navigation">${navItems.map(([p, i]) => navButton(p, i)).join('')}</nav></div>
-      <div class="side-section resources"><div class="side-label">Resources</div><nav aria-label="Resources">${navButton('library', 'library')}</nav></div>
-      <div class="side-bottom"><div class="local-icon">${icon('device', 19)}</div><div><strong>Local workspace</strong><small>Saved on this device</small></div></div>
-    </aside>
     <div class="main-area">
-      <header class="topbar"><div class="breadcrumbs"><span>Workspace</span>${icon('chevron', 14)}<strong>${labels[route]}</strong></div>
+      <header class="topbar"><button class="brand" data-go="home" aria-label="FORMA home">FORMA</button>
       <div class="top-actions"><span class="top-date">${icon('calendar', 16)}${fmtDate(new Date(), { weekday: 'short', month: 'short', day: 'numeric' })}</span>
       <button class="avatar" data-go="profile" aria-label="Open profile">${initials ? esc(initials) : icon('user', 19)}</button></div></header>
       <main class="content" id="main-content">${storageIssue ? '<div class="notice" role="alert">Saved data could not be loaded or stored. Export a copy from Profile before making changes.</div>' : ''}${content}</main>
     </div>
-    <nav class="mobile-nav" aria-label="Mobile navigation">${navItems.map(([p, i]) => navButton(p, i)).join('')}</nav>
+    <nav class="glass-nav" aria-label="Main navigation">${navItems.map(([p, i]) => navButton(p, i)).join('')}</nav>
   </div>`;
 }
 const button = (label, action, symbol, kind = 'primary', extra = '') => `<button type="button" class="btn ${kind}" data-action="${action}" ${extra}>${symbol ? icon(symbol, 18) : ''}<span>${label}</span></button>`;
@@ -115,7 +110,7 @@ function home() {
     ${button('Start workout', 'start', 'play', 'lime', 'data-id="' + esc(planned.id) + '"')}</div>` :
     `<div class="hero-copy"><div class="hero-eyebrow"><i></i> Training</div><h2>Start a workout</h2><p>Log a quick session or build a routine of your own.</p>${button('Start workout', 'start-picker', 'play', 'lime')}</div>`;
   return pageHead('Training overview', name ? 'Welcome back, ' + esc(name) + '. Here’s your training at a glance.' : 'Your training, organized in one place.') +
-    `<section class="hero" aria-label="Next workout">${hero}<div class="hero-art" aria-hidden="true"></div></section>
+    `<section class="hero" aria-label="Next workout">${hero}</section>
     <section class="panel weekly">${sectionHead('Weekly activity', fmtDate(dates[0]) + ' – ' + fmtDate(dates[6]), `<div class="goal-label"><strong>${sessions.length}</strong> / ${goal} sessions</div>`)}
     <div class="week-grid">${dates.map((d, i) => {
       const count = sessions.filter(s => localDate(s.date) === keys[i]).length;
@@ -231,7 +226,7 @@ function profile() {
     <div class="data-actions">${button('Export data', 'export', 'download', 'secondary')}${button('Import data', 'import', 'upload', 'secondary')}${button('Reset data', 'reset', 'trash', 'secondary danger')}
     ${recoveryData !== null || unreadableData !== null ? button('Export recovery copy', 'export-recovery', 'download', 'secondary') : ''}</div>
     <input type="file" id="import-file" accept="application/json,.json" hidden></section>
-    <div class="app-info">Dummibell · Local workspace · Version 1.0</div>`;
+    <div class="app-info">FORMA · Local workspace · Version 1.0</div>`;
 }
 function tracker() {
   const d = state.draft;
@@ -275,7 +270,7 @@ function render() {
   applyTheme();
   const views = { home, workouts, library, progress, profile, tracker, session: sessionDetails };
   app.innerHTML = shell(views[route]());
-  document.title = 'Dummibell — ' + labels[route];
+  document.title = 'FORMA — ' + labels[route];
 }
 function showModal(title, body) {
   modal.innerHTML = `<div class="modal-head"><h2 id="modal-title">${title}</h2><button class="icon-btn" data-action="close-modal" aria-label="Close dialog">${icon('close', 19)}</button></div>${body}`;
@@ -436,12 +431,12 @@ document.addEventListener('click', event => {
     const content = recovery ? unreadableData ?? recoveryData : JSON.stringify(state, null, 2);
     if (content === null) return;
     const url = URL.createObjectURL(new Blob([content], { type: 'application/json' }));
-    const link = document.createElement('a'); link.href = url; link.download = 'dummibell-' + (recovery ? 'recovery-' : '') + localDate() + '.json'; link.click();
+    const link = document.createElement('a'); link.href = url; link.download = 'forma-' + (recovery ? 'recovery-' : '') + localDate() + '.json'; link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000); toast('Export prepared'); return;
   }
   if (a === 'import') { document.querySelector('#import-file').click(); return; }
   if (a === 'reset') {
-    confirmDialog('Reset Dummibell data?', 'This removes your profile, routines and training history from this browser. Export a copy first if needed.', 'Reset data', () => {
+    confirmDialog('Reset FORMA data?', 'This removes your profile, routines and training history from this browser. Export a copy first if needed.', 'Reset data', () => {
       state = initialState(); changed('Workspace reset'); go('home');
     }); return;
   }
@@ -474,7 +469,7 @@ document.addEventListener('change', async event => {
       confirmDialog('Import workspace?', 'This replaces the current workspace with the imported data.', 'Import data', () => {
         state = imported; save(); go('home'); toast('Workspace imported');
       });
-    } catch { toast('This file is not a valid Dummibell export.'); }
+    } catch { toast('This file is not a valid FORMA export.'); }
     el.value = '';
   }
 });
@@ -516,3 +511,9 @@ document.addEventListener('submit', event => {
 });
 window.addEventListener('hashchange', readRoute);
 readRoute();
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {
+    // The app remains usable online if offline installation is unavailable.
+  });
+}
+
