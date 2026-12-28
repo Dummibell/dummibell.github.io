@@ -8,7 +8,7 @@ const [yes,no]=v.querySelectorAll('button'),end=r=>{v.remove();res(r)};yes.oncli
 v.onclick=e=>{if(e.target==v)end(null)};v.onkeydown=e=>{if(e.key=='Escape')end(null)};document.body.append(v);no.focus()})}
 // iOS 26.5+ only ticks on a real tap on a switch, so an invisible one lies over the key buttons
 function overlay(){document.querySelectorAll('.hx').forEach(x=>x.remove());if(!HX||S.haptics===false)return;
-document.querySelectorAll('nav button,.tile,.p[data-a],[data-a=done],.gear').forEach(b=>{const l=document.createElement('label');l.className='hx';l.setAttribute('aria-hidden','true');l.innerHTML='<input type="checkbox" switch tabindex="-1">';
+document.querySelectorAll('nav button,.tile,.p[data-a],[data-a=done],.gear,.ob section button').forEach(b=>{const l=document.createElement('label');l.className='hx';l.setAttribute('aria-hidden','true');l.innerHTML='<input type="checkbox" switch tabindex="-1">';
 l.style.cssText=`left:${b.offsetLeft}px;top:${b.offsetTop}px;width:${b.offsetWidth}px;height:${b.offsetHeight}px`;l.firstChild.onclick=()=>setTimeout(()=>b.click());b.after(l)})}
 let lock=null;
 async function awake(){try{if(S.active&&!lock&&!document.hidden){lock=await navigator.wakeLock?.request('screen');lock?.addEventListener('release',()=>lock=null)}else if(!S.active&&lock){await lock.release()}}catch(e){}}
