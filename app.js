@@ -1,9 +1,9 @@
 const KEY='dummybell',TYPES=['Running','Walking','Cycling','Swimming','Hiking','Bodyweight','Yoga','Mobility','Home workout','Other'];
 const LIB={Chest:['Bench press','Incline dumbbell press','Push-up'],Back:['Deadlift','Barbell row','Pull-up','Lat pulldown'],Shoulders:['Overhead press','Lateral raise'],Arms:['Biceps curl','Triceps pushdown'],Legs:['Squat','Leg press','Lunge'],Glutes:['Hip thrust'],Core:['Plank','Crunch'],'Full Body':['Burpee','Clean and press'],Other:[]};
 let S={workouts:[],custom:[],active:null,rest:90,timer:null},tab='Dashboard',edit=null,q='',kind='',since='',days=30,pick='';
-try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){alert('Saved data could not be read.')}
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){toast('Saved data could not be read.')}
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){alert('Could not save. Export a backup in Settings.')}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Could not save. Export a backup in Settings.')}};
 const day=d=>{d=new Date(d);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
 const clock=s=>[s/3600|0,(s/60|0)%60,s%60].map(n=>String(n).padStart(2,'0')).join(':');
 const vol=w=>w.exercises.reduce((a,e)=>a+e.sets.reduce((b,s)=>b+(s.done?s.weight*s.reps:0),0),0);
@@ -64,7 +64,7 @@ if(a=='a-cat')S.add={step:'ex',cat:v};
 if(a=='a-ex')choose(v);
 if(a=='a-new'){const name=$('#own').value.trim();if(!name)err='Type a name first.';else{if(!lib().some(e=>e.n.toLowerCase()==name.toLowerCase()))S.custom.push({n:name,c:S.add.cat});choose(name)}}
 if(a=='a-back'){const t=S.add.step;if(t=='set')S.add.step='ex';else if(t=='ex')S.add.step='cat';else{if(!w.exercises.length)S.active=S.timer=null;S.add=null}}
-if(a=='a-save'){const t=S.add;if(!(t.reps>0))err='Enter the repetitions.';else{let e=w.exercises.find(x=>x.name==t.name);if(!e)w.exercises.push(e={name:t.name,sets:[]});e.sets.push({weight:t.weight,reps:t.reps,rpe:'',done:true});S.add=null}}}
+if(a=='a-save'){const t=S.add;if(!(t.reps>0))err='Enter the repetitions.';else{let e=w.exercises.find(x=>x.name==t.name);if(!e)w.exercises.push(e={name:t.name,sets:[]});e.sets.push({weight:t.weight,reps:t.reps,rpe:'',done:true});S.add=null;autoRest()}}}
 const views={
 Dashboard(){const W=S.workouts,mon=monday(Date.now()),n=W.filter(w=>w.startedAt>=+mon).length;
 const dots=[...'MTWTFSS'].map((l,i)=>{const d=new Date(mon);d.setDate(d.getDate()+i);const on=W.some(w=>day(w.startedAt)==day(d));return `<li class="${on?'did':''} ${day(d)==day(Date.now())?'now':''}" aria-label="${d.toLocaleDateString('en-GB',{weekday:'long'})}${on?', trained':''}"><span>${l}</span></li>`}).join('');
@@ -96,51 +96,54 @@ return `<h1>Progress</h1><div class="seg">${[7,30,90,0].map(d=>btn(d?d+' days':'
 <div class="nums"><div><b>${W.length}</b><small>Workouts</small></div><div><b>${time<60?time+' min':(time/60).toFixed(1)+' h'}</b><small>Active time</small></div>${km?`<div><b>${+km.toFixed(1)} km</b><small>Distance</small></div>`:''}</div>
 <h2>Workouts per week</h2><div class="bars">${weeks.map(x=>`<div aria-label="Week of ${day(x.a)}: ${x.n} workouts"><b>${x.n}</b><i style="height:${x.n/max*64+2}px"></i><small>${x.a.getDate()}/${x.a.getMonth()+1}</small></div>`).join('')}</div>
 ${names.length?`<h2>Strength</h2><select id="pick" aria-label="Exercise">${names.map(n=>`<option ${n==pick?'selected':''}>${esc(n)}</option>`).join('')}</select>${best.length>1?`<p>${diff>0?`You lift ${diff} kg more than at the start of this period.`:diff<0?`Your latest top weight is ${-diff} kg lower than at the start of this period.`:'Your top weight has stayed the same.'}</p><svg role="img" aria-label="Heaviest weight per workout: ${best.join(', ')} kg" viewBox="0 0 100 40" preserveAspectRatio="none"><polyline fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" points="${best.map((v,i)=>i*100/(best.length-1)+','+(38-v/top*34)).join(' ')}"/></svg><p>Heaviest weight per workout: ${best[0]} kg first, ${best.at(-1)} kg latest.</p>`:'<p>Log this exercise in two workouts in this period to see the trend.</p>'}`:''}`},
-Settings(){return `<div class="top">${ib('back','Back','go','Dashboard')}</div><h1>Settings</h1><p>Data is stored only in this browser. There is no cloud sync.</p><br>${btn('Export backup','export','item')}<label>Restore backup<input type="file" id="imp" accept=".json"></label><h2>Custom exercises</h2>${S.custom.map((e,i)=>`<div class="row g"><span>${esc(e.n)}<br><small>${esc(e.c)}</small></span>${btn('Rename','ren','fit',i)}${btn('Delete','delc','fit',i)}</div>`).join('')||'<p>Create one from the exercise search during a workout.</p>'}`}};
+Settings(){return `<div class="top">${ib('back','Back','go','Dashboard')}</div><h1>Settings</h1>${[['haptics','Haptics'],['autoRest','Start rest timer after a set']].map(([k,l])=>`<button class="line" role="switch" aria-checked="${S[k]!==false}" data-a="opt" data-v="${k}"><span>${l}</span><b>${S[k]!==false?'On':'Off'}</b></button>`).join('')}<p>Data is stored only in this browser. There is no cloud sync.</p><br>${btn('Export backup','export','item')}<label>Restore backup<input type="file" id="imp" accept=".json"></label><h2>Custom exercises</h2>${S.custom.map((e,i)=>`<div class="row g"><span>${esc(e.n)}<br><small>${esc(e.c)}</small></span>${btn('Rename','ren','fit',i)}${btn('Delete','delc','fit',i)}</div>`).join('')||'<p>Create one from the exercise search during a workout.</p>'}`}};
 function found(){const v=$('#find').value.trim(),l=lib().filter(e=>(e.n+' '+e.c).toLowerCase().includes(v.toLowerCase()));
 $('#found').innerHTML=l.slice(0,v?8:4).map(e=>btn(`${esc(e.n)}<small>${esc(e.c)}</small>`,'addex','item',e.n)).join('')+(v&&!lib().some(e=>e.n.toLowerCase()==v.toLowerCase())?`<select id="cat" aria-label="Category">${Object.keys(LIB).map(c=>`<option>${c}</option>`).join('')}</select>${btn('Create exercise','newex','item',v)}`:'')}
 function list(){let group='';$('#list').innerHTML=S.workouts.filter(w=>(w.title+label(w)+w.notes+w.exercises.map(e=>e.name)).toLowerCase().includes(q.toLowerCase())&&(!kind||w.type==kind)&&(!since||day(w.startedAt)>=since)).map(w=>{const m=+monday(w.startedAt),now=monday(Date.now()),last=new Date(now);last.setDate(last.getDate()-7);const g=m==+now?'This week':m==+last?'Last week':new Date(w.startedAt).toLocaleDateString('en-GB',{month:'long',year:'numeric'});const h=g!=group?`<h2>${group=g}</h2>`:'';return h+item(w)}).join('')||'<p>No matching workouts.</p>'}
 let shown='',fq='';const pos={};
-function render(){const m=$('#view');if(shown)pos[shown]=m.scrollTop;const y=pos[tab]||0;m.innerHTML=views[tab]();shown=tab;if($('#find'))$('#find').value=fq;
+function render(){const m=$('#view');if(shown&&shown!=tab){m.classList.remove('fade');void m.offsetWidth;m.classList.add('fade')}if(shown)pos[shown]=m.scrollTop;const y=pos[tab]||0;m.innerHTML=views[tab]();shown=tab;if($('#find'))$('#find').value=fq;
 
 const nav=$('#nav'),tabs=['Dashboard','Workout','History','Progress'],at=tabs.indexOf(tab);if(!nav.firstChild)nav.innerHTML='<i class="pill"></i>'+tabs.map(v=>btn(ic(v)+`<span>${v=='Dashboard'?'Home':v}</span>`,'go','',v)).join('');
 nav.querySelectorAll('button').forEach(c=>{const on=c.dataset.v==tab;c.classList.toggle('on',on);on?c.setAttribute('aria-current','page'):c.removeAttribute('aria-current')});
 nav.firstChild.style.cssText=`transform:translateX(${Math.max(at,0)*100}%);opacity:${at<0?0:1}`;
-if($('#find'))found();if($('#list'))list();m.scrollTop=y;tick()}
+if($('#find'))found();if($('#list'))list();m.scrollTop=y;tick();overlay();awake()}
 function tick(){const w=S.active,t=S.timer;if($('#el')&&w)$('#el').textContent=clock((Date.now()-w.startedAt)/1000|0);
-if(t&&t.end&&t.end<=Date.now()){S.timer=null;save();navigator.vibrate?.(300);if(window.Notification?.permission=='granted')try{new Notification('Rest finished')}catch(e){}alert('Rest finished');return}
+if(t&&t.end&&t.end<=Date.now()){S.timer=null;save();buzz([80,80,80]);if(window.Notification?.permission=='granted')try{new Notification('Rest finished')}catch(e){}toast('Rest finished');return}
 if($('#rest'))$('#rest').textContent='Rest '+clock(S.timer?Math.ceil(S.timer.end?(S.timer.end-Date.now())/1000:S.timer.left):S.rest).slice(3)}
 function begin(type){if(S.active){tab='Workout';return}edit=null;S.active={id:Date.now().toString(36),type,title:type+' workout',startedAt:Date.now(),duration:0,notes:'',distance:'',session:'',exercises:[]};tab='Workout'}
-document.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v,w=current(),[i,j]=v.split(',').map(Number);let top=false;
+document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v,w=current(),[i,j]=v.split(',').map(Number);let top=false;
 guided(a,v);if(a=='view'){detail=v;tab='History';pos.History=0}if(a=='unview')detail=null;if(a=='go'){detail=null;doneW=null;err='';tab=v;edit=null;top=true}
 if(a=='start'){begin(v);top=true}
 if(a=='custom'&&$('#ct').value.trim())begin($('#ct').value.trim());
 if(a=='open'){pos.Workout=0;edit=structuredClone(S.workouts.find(x=>x.id==v));tab='Workout';top=true}
 if(a=='addex'||a=='newex'){if(a=='newex')S.custom.push({n:v,c:$('#cat').value});w.exercises.push({name:v,sets:[{weight:'',reps:'',rpe:'',done:false}]})}
 if(a=='addset')w.exercises[i].sets.push({...(w.exercises[i].sets.at(-1)||{weight:'',reps:'',rpe:''}),done:false});
-if(a=='delset')w.exercises[i].sets.splice(j,1);
-if(a=='delex'&&confirm('Remove this exercise?'))w.exercises.splice(i,1);
+if(a=='delset'){const list=w.exercises[i].sets,[old]=list.splice(j,1);toast('Set removed',()=>{list.splice(j,0,old);save();render()})}
+if(a=='delex'&&await ask('Remove this exercise?','Remove'))w.exercises.splice(i,1);
 if(a=='up'&&i)w.exercises.splice(i-1,0,...w.exercises.splice(i,1));
-if(a=='done'){const s=w.exercises[i].sets[j];s.done=!s.done}
+if(a=='done'){const s=w.exercises[i].sets[j];s.done=!s.done;if(s.done&&!edit)autoRest()}
 if(a=='timer'){const t=S.timer;if(!t){window.Notification?.requestPermission?.();S.timer={end:Date.now()+S.rest*1000}}else S.timer=t.end?{left:(t.end-Date.now())/1000}:{end:Date.now()+t.left*1000}}
 if(a=='reset')S.timer=null;
-if(a=='finish'){if(!w.exercises.some(e=>e.sets.some(s=>s.done))&&w.type=='Gym')return alert('Log at least one set first.');
+if(a=='finish'){if(!w.exercises.some(e=>e.sets.some(s=>s.done))&&w.type=='Gym')return toast('Log at least one set first.');
 if(edit)S.workouts=S.workouts.map(x=>x.id==w.id?w:x);else{const old=records();w.duration=Math.max(0,(Date.now()-w.startedAt)/1000|0);S.workouts.unshift(w);S.active=S.timer=null;const n=records(),pr=Object.keys(n).filter(k=>n[k]>(old[k]||0));doneW={w,pr};S.add=null}
 S.workouts.sort((x,y)=>y.startedAt-x.startedAt);tab=edit?'History':'Workout';edit=null;pos.Workout=0}
-if(a=='drop'){if(!confirm('Delete this workout?'))return;if(edit)S.workouts=S.workouts.filter(x=>x.id!=w.id);else S.active=S.timer=null;edit=null;tab='History'}
+if(a=='drop'){if(!await ask(edit?'Delete this workout?':'Discard this workout?',edit?'Delete':'Discard'))return;if(edit)S.workouts=S.workouts.filter(x=>x.id!=w.id);else S.active=S.timer=null;edit=null;tab='History'}
 if(a=='cancel'){edit=null;tab='History'}
 if(a=='days')days=+v;
-if(a=='ren'){const n=prompt('Exercise name',S.custom[i].n);if(n?.trim())S.custom[i].n=n.trim()}
-if(a=='delc'&&confirm('Delete exercise? History is kept.'))S.custom.splice(i,1);
+if(a=='ren'){const n=await ask('Exercise name','Save',S.custom[i].n);if(n?.trim())S.custom[i].n=n.trim()}
+if(a=='delc'&&await ask('Delete exercise? History is kept.','Delete'))S.custom.splice(i,1);
 if(a=='export'){const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));l.download='dummibell-backup.json';l.click()}
 if(a=='start'||a=='custom'||a=='finish')pos.Workout=pos.History=0;if(a=='addex'||a=='newex')fq='';
+if(a=='opt'){S[v]=S[v]===false}
+buzz(['finish','f-save','a-save','done'].includes(a)&&!err?[12,60,18]:['drop','delset','delex','delc'].includes(a)||err?30:8);
 save();render()});
 document.addEventListener('input',ev=>{const e=ev.target,k=e.dataset.k,w=current();
 if(e.id=='find'){fq=e.value;return found()}if(e.id=='q'){q=e.value;return list()}
 const fk=e.dataset.f;if(fk){const t=S.active&&S.add?S.add:F();t[fk]=fk=='distance'&&t.type=='Swimming'&&e.value!==''?e.value/1000:e.value;return save()}if(!k)return;if(k=='rest')S.rest=Math.max(5,+e.value||90);else if(e.dataset.i)w.exercises[e.dataset.i].sets[e.dataset.j][k]=e.value;else if(k=='start'){if(e.value)w.startedAt=+new Date(e.value)}else if(k=='min')w.duration=e.value*60;else w[k]=e.value;save()});
 document.addEventListener('change',async ev=>{const e=ev.target;if(e.id=='kind'){kind=e.value;list()}if(e.id=='since'){since=e.value;list()}if(e.id=='pick'){pick=e.value;render()}
-if(e.id=='imp'){try{const d=JSON.parse(await e.files[0].text());if(!Array.isArray(d.workouts)||!Array.isArray(d.custom))throw 0;if(confirm('Replace all current data?')){S=d;save();render()}}catch(x){alert('That is not a DUMMIBELL backup.')}}});
+if(e.id=='imp'){try{const d=JSON.parse(await e.files[0].text());if(!Array.isArray(d.workouts)||!Array.isArray(d.custom))throw 0;if(await ask('Replace all current data?','Replace')){S=d;save();render()}}catch(x){toast('That is not a DUMMIBELL backup.')}}});
 addEventListener('focusout',()=>setTimeout(()=>{if(!document.activeElement?.matches('input,textarea,select'))scrollTo(0,0)},50));
 const fit=()=>{const v=window.visualViewport;if(v&&v.scale<=1.01){const k=innerHeight-v.height>120;document.body.style.height=k?v.height+'px':'';document.body.classList.toggle('kb',k);if(k)scrollTo(0,0)}};
 window.visualViewport?.addEventListener('resize',fit);
+document.addEventListener('visibilitychange',awake);
 setInterval(tick,500);render();

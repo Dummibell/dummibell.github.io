@@ -1,6 +1,6 @@
 :root{color-scheme:dark;--t:#f5f5f7;--m:#98989f;--c:#f3e6da;--a:#a9bbe0;--line:#ffffff14;--r:22px}
 *{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden}
-body{font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;color:var(--t);font-variant-numeric:tabular-nums;display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);background:var(--bg);-webkit-font-smoothing:antialiased}
+body{font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;color:var(--t);font-variant-numeric:tabular-nums;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 0;background:var(--bg);-webkit-font-smoothing:antialiased}
 main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;width:100%;max-width:520px;margin:auto;padding:16px 20px;scrollbar-width:none}
 h1{font-size:30px;line-height:1.1;font-weight:700;letter-spacing:-.025em;margin:0 0 16px}h2{font-size:17px;font-weight:600;margin:20px 0 8px}p,small{color:var(--m)}p{margin:8px 0}small{font-size:12px}
 .g,nav{position:relative;background:#ffffff0b;-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:inset 0 1px 0 #ffffff30,inset 0 -1px 0 #ffffff0d,inset 0 0 0 .5px #ffffff1a,0 18px 40px -18px #000c;border-radius:var(--r)}
@@ -34,7 +34,7 @@ svg[role=img]{width:100%;height:110px}
 .dock{gap:8px;padding:12px}.dock b,.dock button{white-space:nowrap}.dock button{padding:8px 8px}.dock input{flex:0 0 52px}
 
 html,body{width:100%;overscroll-behavior:none}
-body{position:fixed;inset:0 0 auto;height:100%;height:100dvh;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+body{position:fixed;inset:0;height:auto;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
 body>header{flex:none;width:100%;max-width:520px;margin:0 auto;padding:12px 20px 4px}header b{color:var(--t)}header span{margin-left:auto}
 main{min-width:0;overflow-x:hidden;scrollbar-gutter:stable both-edges;touch-action:pan-y pinch-zoom}
 nav{flex:none}body.kb nav{display:none}
@@ -74,3 +74,13 @@ summary{min-height:44px;display:flex;align-items:center;color:var(--m);cursor:po
 .home{justify-content:flex-start;gap:clamp(20px,3dvh,28px);min-height:0;padding-top:clamp(0px,1dvh,8px)}
 .home ol{margin:0 0 8px}
 .step{min-height:0;gap:clamp(12px,2dvh,16px)}.step .body{flex:none;justify-content:flex-start}
+nav{margin-bottom:max(env(safe-area-inset-bottom),12px)}
+*{-webkit-tap-highlight-color:transparent}body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}input,textarea{-webkit-user-select:text;user-select:text}
+.g{-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 1px 0 #ffffff14}nav{-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);box-shadow:inset 0 0 0 .5px #ffffff26,0 8px 20px -12px #000}
+main{position:relative}.fade{animation:fade .16s ease-out}@keyframes fade{from{opacity:0}}
+.hx{position:absolute;z-index:3;margin:0;overflow:hidden;opacity:0;cursor:pointer}.hx input{position:absolute;inset:0;width:100%;height:100%;margin:0;min-height:0;pointer-events:none}
+button:has(+.hx:active){transform:scale(.97)}button.line{box-shadow:none;background:none;border-radius:0}
+.veil{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center;padding:16px 16px max(env(safe-area-inset-bottom),16px);background:#0009;animation:fade .16s}
+.sheet{width:100%;max-width:420px;display:flex;flex-direction:column;gap:8px;padding:20px;border-radius:28px;background:#1c1d20;animation:up .22s ease-out}.sheet h2{margin:0 0 8px;text-align:center}@keyframes up{from{transform:translateY(24px);opacity:0}}
+.toast{position:fixed;z-index:15;left:16px;right:16px;margin:auto;max-width:420px;bottom:calc(max(env(safe-area-inset-bottom),12px) + 72px);display:flex;align-items:center;gap:12px;padding:8px 8px 8px 20px;min-height:52px;border-radius:26px;background:#2a2b2f;animation:up .22s ease-out}.toast span{flex:1}.toast button{width:auto}
+@media(prefers-reduced-motion:reduce){.fade,.sheet,.toast,.veil{animation:none}}
