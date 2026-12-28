@@ -42,3 +42,17 @@ button,a,label,input,select,textarea{touch-action:manipulation}
 input,select,textarea{min-width:0;max-width:100%}input[type=date],input[type=datetime-local]{-webkit-appearance:none;appearance:none;display:block}
 .dock{flex-wrap:wrap}.dock .row{flex:1 1 192px}.dock button,.dock input{font-size:16px}
 span,b,small,h1,h2,p{overflow-wrap:anywhere}
+.step{display:flex;flex-direction:column;min-height:100%;gap:12px}.step h1,.step p,.step h2{margin:0}.step .body{flex:1;display:flex;flex-direction:column;gap:12px;justify-content:center}
+.enter{animation:in .22s ease-out}@keyframes in{from{opacity:0;transform:translateX(16px)}}
+.top{display:flex;align-items:center;gap:12px;font-size:12px;color:var(--m)}.top i{flex:1;height:4px;border-radius:4px;background:var(--line);overflow:hidden}.top em{display:block;height:100%;background:var(--c);transform-origin:left}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}.tile{min-height:72px;border-radius:20px;text-align:center}.tile .i{width:28px;height:28px;margin-bottom:4px}
+.big{text-align:center}.big input{background:none;font-size:64px;font-weight:700;text-align:center;padding:0}
+.chips{display:flex;gap:8px}.chips:empty{display:none}
+.step .item{min-height:52px}.step>.p{flex:none}.link{background:none;box-shadow:none;color:var(--m)}.err{color:#ffb4a8}
+dl{margin:0}dl div{display:flex;justify-content:space-between;padding:8px 0}dt{color:var(--m)}dd{margin:0;font-weight:600}
+.tick{width:80px;height:80px;margin:0 auto;border-radius:50%;background:var(--c);color:#121a2e;display:grid;place-items:center;animation:pop .28s ease-out}.tick .i{width:40px;height:40px}@keyframes pop{from{opacity:0;transform:scale(.6)}}
+@media(max-height:700px){.step{gap:8px}.step h1{font-size:24px}.tile{min-height:64px}.big input{font-size:44px}.step h2{margin:0;font-size:14px}}
+@media(prefers-reduced-motion:reduce){.enter,.tick{animation:none}}
+input[type=number]{-moz-appearance:textfield}input::-webkit-inner-spin-button{-webkit-appearance:none}
+.step>.p{position:sticky;bottom:0;z-index:2}
+@media(max-height:700px){.step .big input{min-height:44px;font-size:36px;line-height:1}.step .body{gap:4px}.big small{display:none}}
