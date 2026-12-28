@@ -1,0 +1,17 @@
+:root{color-scheme:dark;--t:#f4f2ef;--m:#a4abb9;--a:#8fa8db;--c:#f3e6da}
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden}
+body{font:16px/1.4 -apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif;color:var(--t);background:radial-gradient(90% 55% at 80% 0,#27324b,transparent),#111318;font-variant-numeric:tabular-nums;display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;width:100%;max-width:760px;margin:auto;padding:12px 16px}
+h1{font-size:24px;margin:0 0 10px;letter-spacing:-.02em}h2{font-size:16px;margin:14px 0 6px}p{margin:4px 0;color:var(--m)}
+.g,nav{background:linear-gradient(160deg,#ffffff17,#ffffff09);border:1px solid #ffffff14;border-top-color:#ffffff38;-webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);box-shadow:0 10px 30px #0004;border-radius:18px}
+.g{padding:12px;margin-bottom:8px}.row{display:flex;gap:8px;align-items:center}.row>*{flex:1;min-width:0}.row>.fit{flex:0 0 auto}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stats .g{margin:0}.stats b{display:block;font-size:22px}.stats span{font-size:12px;color:var(--m)}
+button,input,select,textarea{font:inherit;color:inherit;min-height:44px;border-radius:12px;border:1px solid #ffffff1f;background:#ffffff0d;padding:8px 10px;width:100%}
+select option{background:#1b1f29}button{cursor:pointer;transition:transform .12s,background .2s}button:active{transform:scale(.97)}button:hover{background:#ffffff1c}
+.p,.p:hover{background:var(--c);color:#141c30;font-weight:600}.on{background:#8fa8db40;border-color:var(--a)}
+:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+nav{display:flex;width:calc(100% - 24px);max-width:520px;margin:6px auto 8px;padding:4px}nav button{border:0;background:none;font-size:13px;padding:4px;color:var(--m)}nav .on{background:#ffffff1f;color:var(--t)}
+.item{text-align:left;margin-bottom:6px}.item small{display:block;color:var(--m)}
+.set{display:grid;grid-template-columns:1fr 1fr .8fr 48px 44px;gap:5px;margin-top:5px}.set input,.set button{padding:6px;text-align:center}
+svg{width:100%;height:110px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
