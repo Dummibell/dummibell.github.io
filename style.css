@@ -96,3 +96,4 @@ button:has(+.hx:active){transform:scale(.97)}button.line{box-shadow:none;backgro
 .guest{background:none;box-shadow:none;color:var(--m);font-size:13px}
 .dots{display:flex;justify-content:center}.dots button{width:44px;height:44px;padding:0;background:none;box-shadow:none}.dots i{display:block;width:8px;height:8px;margin:auto;border-radius:4px;background:#ffffff40;transition:transform .2s}.dots .cur i{background:var(--a);transform:scale(1.4)}
 .toast{z-index:25}
+.google,.mail{display:flex;align-items:center;justify-content:center;gap:12px}.mail .i{margin:0}
