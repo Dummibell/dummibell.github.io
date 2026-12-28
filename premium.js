@@ -16,3 +16,12 @@ function autoRest(){if(S.autoRest!==false&&S.active&&!S.timer)S.timer={end:Date.
 addEventListener('resize',overlay);
 document.addEventListener('focusin',e=>{if(e.target.type=='number')e.target.select()});
 if('serviceWorker' in navigator&&location.protocol=='https:')navigator.serviceWorker.register('sw.js');
+// app-like gestures: no zoom, and no dragging unless something really has more content
+const stop=e=>e.cancelable&&e.preventDefault();
+['gesturestart','gesturechange','dblclick'].forEach(t=>document.addEventListener(t,stop,{passive:false}));
+let from=null;
+document.addEventListener('touchstart',e=>{from=e.touches[0]},{passive:true});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)return stop(e);if(!from)return;
+const x=Math.abs(e.touches[0].clientX-from.clientX)>Math.abs(e.touches[0].clientY-from.clientY);
+for(let n=e.target;n&&n!==document.body;n=n.parentElement){const s=getComputedStyle(n),more=x?n.scrollWidth>n.clientWidth+1&&/auto|scroll/.test(s.overflowX):n.scrollHeight>n.clientHeight+1&&/auto|scroll/.test(s.overflowY);if(more)return}
+stop(e)},{passive:false});

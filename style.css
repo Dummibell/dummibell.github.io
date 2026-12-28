@@ -97,3 +97,10 @@ button:has(+.hx:active){transform:scale(.97)}button.line{box-shadow:none;backgro
 .dots{display:flex;justify-content:center}.dots button{width:44px;height:44px;padding:0;background:none;box-shadow:none}.dots i{display:block;width:8px;height:8px;margin:auto;border-radius:4px;background:#ffffff40;transition:transform .2s}.dots .cur i{background:var(--a);transform:scale(1.4)}
 .toast{z-index:25}
 .google,.mail{display:flex;align-items:center;justify-content:center;gap:12px}.mail .i{margin:0}
+html,body,body *{touch-action:pan-x pan-y}main,.track section{overscroll-behavior:none}
+.profile{text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px}.profile h1,.profile p{margin:0}.profile .line{border:0;width:auto;min-height:44px;color:var(--m);font-size:13px;gap:8px}
+.avatar{width:104px;height:104px;margin:0 0 8px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#ffffff12;box-shadow:inset 0 1px 0 #ffffff30;cursor:pointer;position:relative}.avatar span{font-size:36px;font-weight:600;color:var(--t)}.avatar img{width:100%;height:100%;object-fit:cover}.avatar input{position:absolute;inset:0;opacity:0;margin:0;height:100%}
+.group{background:#ffffff0b;border-radius:20px;padding:0 16px}.group .line{width:100%;min-height:52px;margin:0;padding:4px 0;font-size:16px;color:var(--t);border-radius:0;text-align:left}.group .line:last-child{border:0}.group .line span{flex:1}.group .line small{display:block}.group .line em{font-style:normal;color:var(--m)}
+.group .line input{width:50%;margin:0;background:none;text-align:right;padding:0 4px}
+.toggle{width:48px;height:28px;border-radius:14px;background:#ffffff26;position:relative}.toggle::after{content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:12px;background:#fff;transition:transform .2s}[aria-checked=true] .toggle{background:var(--a)}[aria-checked=true] .toggle::after{transform:translateX(20px);background:#111214}
+.signout{margin-top:12px;min-height:52px;border-radius:26px;background:#ff6b5e1f;color:#ffa79e;font-weight:600}
