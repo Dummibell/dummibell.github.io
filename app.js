@@ -22,7 +22,7 @@ function streak(){const d=new Set(S.workouts.map(w=>day(w.startedAt))),t=new Dat
 const views={
 Dashboard(){const W=S.workouts,now=new Date(),mon=new Date(now);mon.setHours(12,0,0,0);mon.setDate(mon.getDate()-(mon.getDay()+6)%7);
 const week=[...'MTWTFSS'].map((l,i)=>{const d=new Date(mon);d.setDate(d.getDate()+i);return {l,n:d.getDate(),on:W.some(w=>day(w.startedAt)==day(d)),today:day(d)==day(now)}}),n=W.filter(w=>day(w.startedAt)>=day(mon)).length,pr=Object.entries(records()).at(-1);
-return `<div class="dash"><header><img src="apple-touch-icon.png" alt=""><span>${now.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</span></header>
+return `<div class="dash">
 <h1 class="hero">${S.active?'Workout in progress':week.some(d=>d.today&&d.on)?'Trained today':'Ready when you are'}</h1>
 <section class="g week"><div><b>${n}</b> ${n==1?'workout':'workouts'} this week</div><ol>${week.map(d=>`<li class="${d.on?'did':''} ${d.today?'now':''}" aria-label="${d.n}${d.on?', trained':''}"><small>${d.l}</small><span>${d.n}</span></li>`).join('')}</ol></section>
 <div class="trio">${[[W.length,'Total'],[Math.round(sum(W,mins)),'Minutes'],[sum(W,vol).toLocaleString('en-GB'),'Volume, kg']].map(([v,l])=>`<div><b>${v}</b><small>${l}</small></div>`).join('')}</div>
@@ -50,8 +50,11 @@ Settings(){return `<h1>Settings</h1><p>Data is stored only in this browser. Ther
 function found(){const v=$('#find').value.trim(),l=lib().filter(e=>(e.n+' '+e.c).toLowerCase().includes(v.toLowerCase()));
 $('#found').innerHTML=l.slice(0,v?8:4).map(e=>btn(`${esc(e.n)}<small>${esc(e.c)}</small>`,'addex','item',e.n)).join('')+(v&&!lib().some(e=>e.n.toLowerCase()==v.toLowerCase())?`<select id="cat" aria-label="Category">${Object.keys(LIB).map(c=>`<option>${c}</option>`).join('')}</select>${btn('Create exercise','newex','item',v)}`:'')}
 function list(){$('#list').innerHTML=S.workouts.filter(w=>(w.title+w.notes+w.exercises.map(e=>e.name)).toLowerCase().includes(q.toLowerCase())&&(!kind||w.type==kind)&&(!since||day(w.startedAt)>=since)).map(item).join('')||'<p>No matching workouts.</p>'}
-function render(top){const y=$('#view').scrollTop;$('#view').innerHTML=views[tab]();$('#view').scrollTop=top?0:y;
-$('#nav').innerHTML=Object.keys(views).map(v=>btn(ic(v)+`<span>${v=='Dashboard'?'Home':v}</span>`,'go',v==tab?'on':'',v)).join('');if($('#find'))found();if($('#list'))list();tick()}
+let shown='',fq='';const pos={};
+function render(){const m=$('#view');if(shown)pos[shown]=m.scrollTop;const y=pos[tab]||0;m.innerHTML=views[tab]();shown=tab;if($('#find'))$('#find').value=fq;
+$('#date').textContent=new Date().toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+const nav=$('#nav');if(!nav.firstChild)nav.innerHTML=Object.keys(views).map(v=>btn(ic(v)+`<span>${v=='Dashboard'?'Home':v}</span>`,'go','',v)).join('');
+[...nav.children].forEach(c=>{const on=c.dataset.v==tab;c.classList.toggle('on',on);on?c.setAttribute('aria-current','page'):c.removeAttribute('aria-current')});if($('#find'))found();if($('#list'))list();m.scrollTop=y;tick()}
 function tick(){const w=S.active,t=S.timer;if($('#el')&&w)$('#el').textContent=clock((Date.now()-w.startedAt)/1000|0);
 if(t&&t.end&&t.end<=Date.now()){S.timer=null;save();navigator.vibrate?.(300);if(window.Notification?.permission=='granted')try{new Notification('Rest finished')}catch(e){}alert('Rest finished');return}
 if($('#rest'))$('#rest').textContent='Rest '+clock(S.timer?Math.ceil(S.timer.end?(S.timer.end-Date.now())/1000:S.timer.left):S.rest).slice(3)}
@@ -60,7 +63,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(
 if(a=='go'){tab=v;edit=null;top=true}
 if(a=='start'){begin(v);top=true}
 if(a=='custom'&&$('#ct').value.trim())begin($('#ct').value.trim());
-if(a=='open'){edit=structuredClone(S.workouts.find(x=>x.id==v));tab='Workout';top=true}
+if(a=='open'){pos.Workout=0;edit=structuredClone(S.workouts.find(x=>x.id==v));tab='Workout';top=true}
 if(a=='addex'||a=='newex'){if(a=='newex')S.custom.push({n:v,c:$('#cat').value});w.exercises.push({name:v,sets:[{weight:'',reps:'',rpe:'',done:false}]})}
 if(a=='addset')w.exercises[i].sets.push({...(w.exercises[i].sets.at(-1)||{weight:'',reps:'',rpe:''}),done:false});
 if(a=='delset')w.exercises[i].sets.splice(j,1);
@@ -78,10 +81,14 @@ if(a=='days')days=+v;
 if(a=='ren'){const n=prompt('Exercise name',S.custom[i].n);if(n?.trim())S.custom[i].n=n.trim()}
 if(a=='delc'&&confirm('Delete exercise? History is kept.'))S.custom.splice(i,1);
 if(a=='export'){const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));l.download='dummibell-backup.json';l.click()}
-save();render(top)});
+if(a=='start'||a=='custom'||a=='finish')pos.Workout=pos.History=0;if(a=='addex'||a=='newex')fq='';
+save();render()});
 document.addEventListener('input',ev=>{const e=ev.target,k=e.dataset.k,w=current();
-if(e.id=='find')return found();if(e.id=='q'){q=e.value;return list()}
+if(e.id=='find'){fq=e.value;return found()}if(e.id=='q'){q=e.value;return list()}
 if(!k)return;if(k=='rest')S.rest=Math.max(5,+e.value||90);else if(e.dataset.i)w.exercises[e.dataset.i].sets[e.dataset.j][k]=e.value;else if(k=='start'){if(e.value)w.startedAt=+new Date(e.value)}else if(k=='min')w.duration=e.value*60;else w[k]=e.value;save()});
 document.addEventListener('change',async ev=>{const e=ev.target;if(e.id=='kind'){kind=e.value;list()}if(e.id=='since'){since=e.value;list()}if(e.id=='pick'){pick=e.value;render()}
 if(e.id=='imp'){try{const d=JSON.parse(await e.files[0].text());if(!Array.isArray(d.workouts)||!Array.isArray(d.custom))throw 0;if(confirm('Replace all current data?')){S=d;save();render()}}catch(x){alert('That is not a Dummibell backup.')}}});
+addEventListener('focusout',()=>setTimeout(()=>{if(!document.activeElement?.matches('input,textarea,select'))scrollTo(0,0)},50));
+const fit=()=>{const v=window.visualViewport;if(v&&v.scale<=1.01){const k=innerHeight-v.height>120;document.body.style.height=k?v.height+'px':'';document.body.classList.toggle('kb',k);if(k)scrollTo(0,0)}};
+window.visualViewport?.addEventListener('resize',fit);
 setInterval(tick,500);render();
