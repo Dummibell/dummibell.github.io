@@ -35,10 +35,9 @@ views.Friends=()=>{const head=`<div class="top">${ib('back','Back','go','Dashboa
 if(!window.cloud?.user)return head+`<div class="empty"><p>Create an account to add friends.</p><button class="p" data-a="account" data-v="">Sign in or create account</button></div>`;
 if(!card)return head+'<p>Connecting…</p>';
 return head+`<div class="seg">${b('Friends','tab','friends',tabF=='friends'?'on':'')}${b('Requests'+(requests.length?` (${requests.length})`:''),'tab','requests',tabF=='requests'?'on':'')}</div>`+(tabF=='requests'?
-(requests.map(u=>row(u,b('Accept','yes',u,'fit on')+b('Decline','no',u,'fit'))).join('')||'<p>No open requests.</p>'):
-(friends.map(u=>row(u,b('Remove','remove',u,'fit ghost'),true)).join('')||'<p>No friends yet. Send your invite link or add an ID.</p>')+
-`<h2>Add a friend</h2><div class="row"><input id="code" placeholder="Friend ID" aria-label="Friend ID" maxlength="8" autocapitalize="characters" autocomplete="off" value="${esc(code)}">${b('Find','find','','fit on')}</div>${found?row(found,b('Add','send',found,'fit on')):''}
-<h2>Your ID</h2><div class="row"><b class="myid">${card.code}</b>${b('Copy','copy','','fit')}</div>${b('Share invite link','share','','p')}<small>Friends see your name, level and whether you are training. Anyone with your link can become your friend for 7 days.</small>`)};
+requests.map(u=>row(u,b('Accept','yes',u,'fit on')+b('Decline','no',u,'fit'))).join('')+`<h2>Add a friend</h2><div class="row"><input id="code" placeholder="Friend ID" aria-label="Friend ID" maxlength="8" autocapitalize="characters" autocomplete="off" value="${esc(code)}">${b('Find','find','','fit on')}</div>${found?row(found,b('Add','send',found,'fit on')):''}
+<h2>Your ID</h2><div class="row"><b class="myid">${card.code}</b>${b('Copy','copy','','fit')}</div>${b('Share invite link','share','','p share')}`:
+friends.map(u=>row(u,b('Remove','remove',u,'fit ghost'),true)).join('')||'<p>No friends yet.</p>')};
 document.addEventListener('input',e=>{if(e.target.id=='code'){code=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'');found=null}});
 document.addEventListener('click',async e=>{const el=e.target.closest('[data-s]');if(!el)return;const a=el.dataset.s,u=el.dataset.u;buzz(8);
 try{if(a=='tab')tabF=u;

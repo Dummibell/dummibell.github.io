@@ -117,3 +117,4 @@ html,body,body *{touch-action:pan-x pan-y}main,.track section{overscroll-behavio
 .actions{display:flex;gap:8px}.gear{position:relative}.friends.dot::after{content:"";position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:4px;background:#ff8a7e}
 .face{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;background:#ffffff17;font-style:normal;font-weight:600}.line>span{flex:1;min-width:0}.line small{display:block}.line em{font-style:normal}.on-now{color:#8fd6a0}.line button.fit{flex:none;width:auto}.ghost{background:none;box-shadow:none;color:var(--m)}
 .myid{font-size:24px;letter-spacing:.14em;-webkit-user-select:text;user-select:text}#code{text-transform:uppercase}
+.p.share{margin-top:16px}

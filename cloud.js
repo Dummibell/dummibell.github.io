@@ -4,7 +4,8 @@ const app=A.initializeApp({apiKey:"AIzaSyAvGVzfQH9EkJS1-XFWYbXVaXdPvvK_80I",auth
 const auth=U.getAuth(app),db=F.getFirestore(app);
 let user=null,base={},remote=null,dead={},pending={},stored='',stop=null,timer;
 const TEXT={'auth/invalid-credential':'Email or password is wrong.','auth/email-already-in-use':'This email already has an account. Sign in instead.','auth/weak-password':'Use at least 6 characters.','auth/invalid-email':'Check the email address.','auth/missing-password':'Enter a password.','auth/popup-blocked':'The browser blocked the Google window.','auth/unauthorized-domain':'This domain is not authorised in Firebase yet.','auth/operation-not-allowed':'This sign-in method is off in Firebase.','auth/network-request-failed':'No connection.','auth/too-many-requests':'Too many attempts. Try later.','permission-denied':'Sync blocked. Check the Firestore rules.'};
-const fail=e=>{if(!/popup-closed|cancelled-popup|unavailable/.test(e.code))toast(TEXT[e.code]||'Something went wrong. ('+e.code+')')};
+let blocked=false;
+const fail=e=>{if(e.code=='permission-denied'){if(blocked)return;blocked=true}if(!/popup-closed|cancelled-popup|unavailable/.test(e.code))toast(TEXT[e.code]||'Something went wrong. ('+e.code+')')};
 const local=()=>({...Object.fromEntries(S.workouts.map(w=>[w.id,JSON.stringify(w)])),_meta:JSON.stringify({custom:S.custom,rest:S.rest,profile:S.profile})});
 const keep=()=>localStorage.setItem('dummibell-sync-'+user.uid,JSON.stringify(base));
 const version=(who,id,json)=>({ref:F.doc(F.collection(db,'users',who,'versions')),data:{item:id,json,at:F.serverTimestamp()}});
@@ -12,7 +13,7 @@ const version=(who,id,json)=>({ref:F.doc(F.collection(db,'users',who,'versions')
 async function write(id,v,expected){const who=user.uid,ref=F.doc(db,'users',who,'items',id);pending[id]=v;
 try{const done=await F.runTransaction(db,async t=>{const s=await t.get(ref),d=s.exists()?s.data():null,cur=d&&!d.deleted?d.json:undefined;
 if(cur===v)return true;if(cur!==expected)return false;
-if(cur!==undefined){const old=version(who,id,cur);t.set(old.ref,old.data)}
+if(cur!==undefined&&v!==undefined){const old=version(who,id,cur);t.set(old.ref,old.data)}
 t.set(ref,v===undefined?{json:cur,deleted:true,at:F.serverTimestamp()}:{json:v,at:F.serverTimestamp()});return true});
 if(user?.uid!=who)return;const mine=id in pending&&pending[id]===v;if(mine)delete pending[id];
 if(!done)return window.cloud.push();
@@ -42,7 +43,7 @@ if(kept){const k=JSON.parse(kept);Object.assign(S,{workouts:k.workouts,custom:k.
 document.querySelector('.ob')?.remove();
 stop=F.onSnapshot(F.collection(db,'users',u.uid,'items'),{includeMetadataChanges:true},snap=>{if(snap.metadata.fromCache||snap.metadata.hasPendingWrites)return;remote={};dead={};for(const d of snap.docs){const x=d.data();(x.deleted?dead:remote)[d.id]=x.json}merge()},fail);save()}
 render();window.social?.start(u)});
-window.cloud={fb:{F,db},get ready(){return !!remote},get user(){return user},get synced(){return synced()},
+window.cloud={fb:{F,db},get ready(){return !!remote},get user(){return user},get synced(){return synced()},get blocked(){return blocked},
 get trash(){return Object.entries(dead).filter(([k,j])=>k!='_meta'&&j).map(([,j])=>JSON.parse(j))},
 google:()=>U.signInWithPopup(auth,new U.GoogleAuthProvider()).catch(fail),
 email:(mail,pass,create)=>(create?U.createUserWithEmailAndPassword:U.signInWithEmailAndPassword)(auth,mail.trim(),pass).catch(fail),
@@ -54,4 +55,4 @@ if(!synced())return toast('Not synced yet. Please try again.');
 const uid=user.uid;window.social?.start(null);F.setDoc(F.doc(db,'status',uid),{training:0}).catch(()=>{});stop?.();stop=null;user=null;wipe();delete S.owner;localStorage.removeItem('dummibell-sync-'+uid);await U.signOut(auth);save();render()}};
 render();
 addEventListener('online',()=>window.cloud.push());
-setInterval(()=>{if(user&&remote&&!synced())merge()},30000);
+setInterval(()=>{if(user&&remote&&!blocked&&!synced())merge()},30000);
