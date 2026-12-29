@@ -43,17 +43,28 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1)return stop(e);i
 const x=Math.abs(e.touches[0].clientX-from.clientX)>Math.abs(e.touches[0].clientY-from.clientY);
 for(let n=e.target;n&&n!==document.body;n=n.parentElement){const s=getComputedStyle(n),more=x?n.scrollWidth>n.clientWidth+1&&/auto|scroll/.test(s.overflowX):n.scrollHeight>n.clientHeight+1&&/auto|scroll/.test(s.overflowY);if(more)return}
 stop(e)},{passive:false});
-// swipe from left to right = the Back button, with the page following the finger
-(()=>{let s=null;
-const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
-document.addEventListener('touchstart',e=>{s=null;if(e.touches.length>1||e.target.closest('input:not([type=checkbox]),textarea,select,.track,.veil,.update,.ob'))return;
-const chat=document.querySelector('.chat'),back=(chat||document.querySelector('#view'))?.querySelector('[aria-label=Back]');if(!back)return;
-s={x:e.touches[0].clientX,y:e.touches[0].clientY,at:e.timeStamp,el:chat||document.querySelector('#view'),back,on:false,dx:0}},{passive:true});
-document.addEventListener('touchmove',e=>{if(!s)return;const dx=e.touches[0].clientX-s.x,dy=e.touches[0].clientY-s.y;
-if(!s.on){if(Math.abs(dx)<10&&Math.abs(dy)<10)return;if(dx<Math.abs(dy)*1.5){s=null;return}s.on=true;s.el.style.animation='none';s.el.style.willChange='transform'}
-e.cancelable&&e.preventDefault();s.dx=Math.max(0,dx);s.el.style.transform=`translateX(${s.dx}px)`},{passive:false});
-const end=e=>{const g=s;s=null;if(!g?.on)return;const el=g.el,w=el.offsetWidth,go=e.type=='touchend'&&(g.dx>w*.3||g.dx>48&&g.dx/(e.timeStamp-g.at)>.5),ms=calm()?0:150;
-el.style.transition=`transform ${ms}ms cubic-bezier(.2,.8,.2,1),opacity ${ms}ms`;el.style.transform=go?`translateX(${w}px)`:'';if(go){el.style.opacity=0;buzz(8)}
-setTimeout(()=>{el.style.transition=el.style.transform=el.style.opacity=el.style.willChange='';if(!go)return;g.back.click();
-const next=el.isConnected?el:null;if(next&&ms)next.animate([{transform:'translateX(-24px)',opacity:0},{transform:'none',opacity:1}],{duration:150,easing:'ease-out'})},ms)};
+// swipe from the left edge: the previous page is already underneath and the current one slides off it
+(()=>{let s=null,busy=false;
+const EDGE=28,EASE='cubic-bezier(.32,.72,0,1)';
+const snapshot=()=>({tab,detail,y:document.querySelector('#view').scrollTop,state:JSON.stringify([S.flow,S.add,S.active,S.timer])});
+function lift(g){const view=document.querySelector('#view');
+if(g.chat){g.top=g.chat;g.top.style.animation='none';view.classList.remove('fade');g.under=view}
+else{const box=view.getBoundingClientRect(),top=view.cloneNode(true);top.removeAttribute('id');top.querySelectorAll('.hx').forEach(x=>x.remove());top.inert=true;
+top.classList.remove('fade');top.classList.add('sliding');top.style.cssText=`top:${box.top}px;left:${box.left}px;width:${box.width}px;height:${box.height}px`;document.body.append(top);top.scrollTop=view.scrollTop;
+// show the real previous page underneath; it is put back if the swipe is cancelled
+g.before=snapshot();g.back.click();view.classList.remove('fade');g.under=view;g.top=top}
+g.top.classList.add('lifted')}
+const move=(g,dx)=>{const w=innerWidth;g.top.style.transform=`translate3d(${dx}px,0,0)`;g.under.style.transform=`translate3d(${-(w-Math.min(dx,w))*.25}px,0,0)`;g.under.style.opacity=.5+.5*Math.min(dx/w,1)};
+function restore(b){tab=b.tab;detail=b.detail;[S.flow,S.add,S.active,S.timer]=JSON.parse(b.state);save();render();document.querySelector('#view').classList.remove('fade');document.querySelector('#view').scrollTop=b.y}
+document.addEventListener('touchstart',e=>{s=null;const t=e.touches[0];if(busy||e.touches.length>1||t.clientX>EDGE||e.target.closest('input:not([type=checkbox]),textarea,select,.track,.veil,.update,.ob'))return;
+const chat=document.querySelector('.chat'),back=(chat||document.querySelector('#view'))?.querySelector('[aria-label=Back]');
+if(back)s={x:t.clientX,y:t.clientY,chat,back,on:false,dx:0,last:[t.clientX,e.timeStamp],speed:0}},{passive:true});
+document.addEventListener('touchmove',e=>{if(!s)return;const t=e.touches[0],dx=t.clientX-s.x,dy=t.clientY-s.y;
+if(!s.on){if(Math.abs(dx)<6&&Math.abs(dy)<6)return;if(dx<Math.abs(dy)){s=null;return}s.on=true;lift(s)}
+e.cancelable&&e.preventDefault();s.speed=(t.clientX-s.last[0])/Math.max(1,e.timeStamp-s.last[1]);s.last=[t.clientX,e.timeStamp];s.dx=Math.max(0,dx);move(s,s.dx)},{passive:false});
+const end=e=>{const g=s;s=null;if(!g?.on)return;busy=true;
+const go=e.type=='touchend'&&(g.speed>.35||g.dx>innerWidth*.4&&g.speed>-.15),ms=matchMedia('(prefers-reduced-motion:reduce)').matches?0:230;
+[g.top,g.under].forEach(el=>el.style.transition=`transform ${ms}ms ${EASE},opacity ${ms}ms`);move(g,go?innerWidth:0);if(go)buzz(8);
+setTimeout(()=>{if(g.chat){if(go)g.back.click();else g.top.classList.remove('lifted')}else{g.top.remove();if(!go)restore(g.before)}
+[g.top,g.under].forEach(el=>el.style.transition=el.style.transform=el.style.opacity='');busy=false},ms)};
 document.addEventListener('touchend',end);document.addEventListener('touchcancel',end)})();

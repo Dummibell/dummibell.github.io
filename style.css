@@ -156,3 +156,4 @@ html,body,body *{touch-action:pan-x pan-y}main,.track section{overscroll-behavio
 .msgs>p{margin:8px auto;text-align:center;font-size:13px}.msgs>p:only-child{margin:auto}.retry{width:auto;margin:0 auto;flex:none;border-radius:22px}
 .chat{bottom:0;height:auto}
 .chat.kb .composer{margin:0 8px 6px}.chat.kb header{top:calc(env(safe-area-inset-top) + 4px);padding:4px 8px}.chat.kb header .face{display:none}.chat.kb .msgs{padding-top:calc(env(safe-area-inset-top) + 72px)}
+main.sliding{position:fixed;z-index:8;margin:0;max-width:none;background:var(--bg)}.lifted{box-shadow:-16px 0 32px -8px #000a}
