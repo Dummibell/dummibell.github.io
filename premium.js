@@ -43,3 +43,17 @@ document.addEventListener('touchmove',e=>{if(e.touches.length>1)return stop(e);i
 const x=Math.abs(e.touches[0].clientX-from.clientX)>Math.abs(e.touches[0].clientY-from.clientY);
 for(let n=e.target;n&&n!==document.body;n=n.parentElement){const s=getComputedStyle(n),more=x?n.scrollWidth>n.clientWidth+1&&/auto|scroll/.test(s.overflowX):n.scrollHeight>n.clientHeight+1&&/auto|scroll/.test(s.overflowY);if(more)return}
 stop(e)},{passive:false});
+// swipe from left to right = the Back button, with the page following the finger
+(()=>{let s=null;
+const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches;
+document.addEventListener('touchstart',e=>{s=null;if(e.touches.length>1||e.target.closest('input:not([type=checkbox]),textarea,select,.track,.veil,.update,.ob'))return;
+const chat=document.querySelector('.chat'),back=(chat||document.querySelector('#view'))?.querySelector('[aria-label=Back]');if(!back)return;
+s={x:e.touches[0].clientX,y:e.touches[0].clientY,at:e.timeStamp,el:chat||document.querySelector('#view'),back,on:false,dx:0}},{passive:true});
+document.addEventListener('touchmove',e=>{if(!s)return;const dx=e.touches[0].clientX-s.x,dy=e.touches[0].clientY-s.y;
+if(!s.on){if(Math.abs(dx)<10&&Math.abs(dy)<10)return;if(dx<Math.abs(dy)*1.5){s=null;return}s.on=true;s.el.style.animation='none';s.el.style.willChange='transform'}
+e.cancelable&&e.preventDefault();s.dx=Math.max(0,dx);s.el.style.transform=`translateX(${s.dx}px)`},{passive:false});
+const end=e=>{const g=s;s=null;if(!g?.on)return;const el=g.el,w=el.offsetWidth,go=e.type=='touchend'&&(g.dx>w*.3||g.dx>48&&g.dx/(e.timeStamp-g.at)>.5),ms=calm()?0:150;
+el.style.transition=`transform ${ms}ms cubic-bezier(.2,.8,.2,1),opacity ${ms}ms`;el.style.transform=go?`translateX(${w}px)`:'';if(go){el.style.opacity=0;buzz(8)}
+setTimeout(()=>{el.style.transition=el.style.transform=el.style.opacity=el.style.willChange='';if(!go)return;g.back.click();
+const next=el.isConnected?el:null;if(next&&ms)next.animate([{transform:'translateX(-24px)',opacity:0},{transform:'none',opacity:1}],{duration:150,easing:'ease-out'})},ms)};
+document.addEventListener('touchend',end);document.addEventListener('touchcancel',end)})();
