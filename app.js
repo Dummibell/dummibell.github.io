@@ -43,7 +43,7 @@ if(f.step=='style')return screen({...o,title:'What kind of yoga?',help:'Optional
 return screen({...o,title:'All correct?',body:summary({type:f.type,duration:f.min*60,distance:f.distance,session:f.session,exercises:[]})+`<textarea data-f="notes" aria-label="Note" placeholder="Add a note (optional)">${esc(f.notes)}</textarea>`,foot:btn('Save workout','f-save','p')})}
 function summary(w){const sets=w.exercises.flatMap(e=>e.sets).filter(x=>x.done).length;
 return `<dl class="g">${[['Activity',w.type=='Gym'?'Strength':w.type],['Duration',mins(w)+' min'],w.distance?['Distance',w.distance+' km']:0,w.session?['Style',w.session]:0,sets?['Sets',sets]:0,vol(w)?['Volume',vol(w)+' kg']:0].filter(Boolean).map(([k,v])=>`<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`}
-const finished=()=>screen({key:'done',title:'Workout complete.',body:`<div class="tick">${ic('check')}</div>`+summary(doneW.w)+(doneW.pr.length?`<p>New record: ${esc(doneW.pr.join(', '))}</p>`:''),foot:btn('Back to home','go','p','Dashboard')});
+const finished=()=>screen({key:'done',title:'Workout complete.',body:`<div class="tick">${ic('check')}</div>`+`<p class="gain">+${workoutXp(doneW.w)} XP</p>`+summary(doneW.w)+levelBar()+(doneW.pr.length?`<p>New record: ${esc(doneW.pr.join(', '))}</p>`:''),foot:btn('Back to home','go','p','Dashboard')});
 function picker(w){const a=S.add||(S.add={step:'cat'}),o={key:'add'+a.step,n:{cat:1,ex:2,set:3}[a.step],of:3,back:'a-back'};
 if(a.step=='cat')return screen({...o,title:'What do you want to train?',body:`<div class="tiles">${Object.keys(LIB).map(c=>tile(c,'a-cat',c)).join('')}</div>`});
 if(a.step=='ex')return screen({...o,title:'Choose an exercise',body:`<div class="list">${lib().filter(e=>e.c==a.cat).map(e=>btn(esc(e.n),'a-ex','item',e.n)).join('')}</div><div class="row"><input id="own" aria-label="Own exercise" placeholder="Your own exercise">${btn('Add','a-new','fit')}</div>`});
@@ -70,6 +70,7 @@ Dashboard(){const W=S.workouts,mon=monday(Date.now()),n=W.filter(w=>w.startedAt>
 const dots=[...'MTWTFSS'].map((l,i)=>{const d=new Date(mon);d.setDate(d.getDate()+i);const on=W.some(w=>day(w.startedAt)==day(d));return `<li class="${on?'did':''} ${day(d)==day(Date.now())?'now':''}" aria-label="${d.toLocaleDateString('en-GB',{weekday:'long'})}${on?', trained':''}"><span>${l}</span></li>`}).join('');
 return `<div class="home"><div><p>${new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})}</p><h1>${S.active?'Workout in progress':W.some(w=>day(w.startedAt)==day(Date.now()))?'Done for today':'Ready when you are'}</h1></div>
 <div><ol>${dots}</ol><p>${n} ${n==1?'workout':'workouts'} this week</p></div>
+${levelBar()}
 ${btn(S.active?'Resume workout':'Start workout','go','p','Workout')}
 ${W.length?`<section><h2>Last workout</h2>${item(W[0])}</section>`:''}</div>`},
 Workout(){if(doneW)return finished();const w=current();if(!w)return wizard();
@@ -102,7 +103,7 @@ const sw=(k,l)=>`<button class="line" role="switch" aria-checked="${S[k]!==false
 const num=(k,l,unit)=>`<label class="line"><span>${l}</span><input type="number" inputmode="decimal" min="0" data-p="${k}" value="${esc(p[k])}" placeholder="–"><em>${unit}</em></label>`;
 const act=(a,l)=>`<button class="line" data-a="${a}" data-v=""><span>${l}</span><em>›</em></button>`;
 return `<div class="top">${ib('back','Back','go','Dashboard')}</div>
-<div class="profile"><label class="avatar" aria-label="Choose profile picture">${p.photo?`<img src="${esc(p.photo)}" alt="">`:`<span>${esc(initials)}</span>`}<input type="file" id="photo" accept="image/*"></label><h1>${esc(name)}</h1><p>${u?esc(u.email):'Guest · saved on this device only'}</p>${p.photo?act('nophoto','Remove picture'):'<small>Tap the circle to add a picture</small>'}</div>
+<div class="profile"><label class="avatar" aria-label="Choose profile picture">${p.photo?`<img src="${esc(p.photo)}" alt="">`:`<span>${esc(initials)}</span>`}<input type="file" id="photo" accept="image/*"></label><h1>${esc(name)}</h1><p>${u?esc(u.email):'Guest · saved on this device only'}</p>${levelBar()}${p.photo?act('nophoto','Remove picture'):'<small>Tap the circle to add a picture</small>'}</div>
 ${u?'':'<button class="p" data-a="account" data-v="">Sign in or create account</button>'}
 <h2>Profile</h2><div class="group"><label class="line"><span>Name</span><input data-p="name" value="${esc(p.name)}" placeholder="${esc(name)}" maxlength="40"></label>${num('weight','Body weight','kg')}${num('height','Height','cm')}</div>
 ${u?'<button class="signout" data-a="signout" data-v="">Sign out</button>':''}
@@ -123,7 +124,7 @@ function tick(){const w=S.active,t=S.timer;if($('#el')&&w)$('#el').textContent=c
 if(t&&t.end&&t.end<=Date.now()){S.timer=null;save();buzz([80,80,80]);if(window.Notification?.permission=='granted')try{new Notification('Rest finished')}catch(e){}toast('Rest finished');return}
 if($('#rest'))$('#rest').textContent='Rest '+clock(S.timer?Math.ceil(S.timer.end?(S.timer.end-Date.now())/1000:S.timer.left):S.rest).slice(3)}
 function begin(type){if(S.active){tab='Workout';return}edit=null;S.active={id:Date.now().toString(36),type,title:type+' workout',startedAt:Date.now(),duration:0,notes:'',distance:'',session:'',exercises:[]};tab='Workout'}
-document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=b.dataset.v,w=current(),[i,j]=v.split(',').map(Number);let top=false;
+document.addEventListener('click',async ev=>{const b=ev.target.closest('[data-a]');if(!b)return;const was=levelInfo().level,a=b.dataset.a,v=b.dataset.v,w=current(),[i,j]=v.split(',').map(Number);let top=false;
 guided(a,v);if(a=='view'){detail=v;tab='History';pos.History=0}if(a=='unview')detail=null;if(a=='go'){detail=null;doneW=null;err='';tab=v;edit=null;top=true}
 if(a=='start'){begin(v);top=true}
 if(a=='custom'&&$('#ct').value.trim())begin($('#ct').value.trim());
@@ -149,6 +150,7 @@ if(a=='start'||a=='custom'||a=='finish')pos.Workout=pos.History=0;if(a=='addex'|
 if(a=='nophoto')delete S.profile.photo;if(a=='intro')intro();if(a=='account')intro(true);if(a=='signout')window.cloud.out();
 if(a=='opt'){S[v]=S[v]===false}
 buzz(['finish','f-save','a-save','done'].includes(a)&&!err?[12,60,18]:['drop','delset','delex','delc'].includes(a)||err?30:8);
+if((a=='finish'||a=='f-save')&&levelInfo().level>was)celebrate(levelInfo().level);
 save();render()});
 document.addEventListener('input',ev=>{const e=ev.target,k=e.dataset.k,w=current();
 if(e.id=='find'){fq=e.value;return found()}if(e.id=='q'){q=e.value;return list()}

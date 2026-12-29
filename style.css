@@ -104,3 +104,13 @@ html,body,body *{touch-action:pan-x pan-y}main,.track section{overscroll-behavio
 .group .line input{width:50%;margin:0;background:none;text-align:right;padding:0 4px}
 .toggle{width:48px;height:28px;border-radius:14px;background:#ffffff26;position:relative}.toggle::after{content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:12px;background:#fff;transition:transform .2s}[aria-checked=true] .toggle{background:var(--a)}[aria-checked=true] .toggle::after{transform:translateX(20px);background:#111214}
 .signout{margin-top:12px;min-height:52px;border-radius:26px;background:#ff6b5e1f;color:#ffa79e;font-weight:600}
+.level{width:100%;text-align:left;padding:16px;border-radius:20px;background:#ffffff0b;box-shadow:inset 0 1px 0 #ffffff1f}.level>div{display:flex;justify-content:space-between;align-items:baseline}.level b{font-size:17px}.level span,.level small{color:var(--m);font-size:12px}
+.level i{display:block;height:8px;margin:8px 0;border-radius:4px;overflow:hidden;background:#ffffff17}.level em{display:block;height:100%;background:var(--a);transform-origin:left;animation:fill .7s ease-out}@keyframes fill{from{transform:scaleX(0)}}
+.gain{text-align:center;margin:0;font-weight:700;color:var(--a)}
+.lv{position:fixed;inset:0;z-index:12;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:var(--bg);animation:fade .2s}.lv h1,.lv p{margin:0}.lv h1{font-size:36px;animation:up .4s .25s both}.lv .p{max-width:320px;margin-top:24px}
+.medal{position:relative;width:160px;height:160px;display:grid;place-items:center;animation:medal .6s cubic-bezier(.2,1.6,.4,1) both}.medal svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);fill:#ffffff0d;stroke:var(--a);stroke-width:6;stroke-dasharray:340;animation:ring 1s ease-out both}.medal b{position:relative;font-size:64px}
+@keyframes medal{from{transform:scale(.3);opacity:0}}@keyframes ring{from{stroke-dashoffset:340}}
+.burst{position:absolute;left:50%;top:40%}.burst i{position:absolute;width:6px;height:16px;border-radius:3px;background:var(--a);opacity:0;animation:burst .9s var(--w) ease-out}
+@keyframes burst{0%{opacity:1;transform:rotate(var(--r)) translateY(-60px)}100%{opacity:0;transform:rotate(var(--r)) translateY(calc(var(--d) * -1.5)) scaleY(.4)}}
+@media(prefers-reduced-motion:reduce){.lv,.lv h1,.medal,.medal svg,.level em,.burst i{animation:none}}
+@media(max-height:700px){.home{gap:12px}.home .level{padding:8px 12px}.home .level i{margin:4px 0}.home .level small{display:none}}
