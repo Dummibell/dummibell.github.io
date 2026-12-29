@@ -28,14 +28,13 @@ if(r.ok){key=text;fb().F.setDoc(R('private','ai'),{key:text}).catch(()=>toast('K
 else toast([400,401,403].includes(r.status)?'Schlüssel ist falsch.':'Google ist gerade nicht erreichbar.')}catch(e){toast('Keine Verbindung.')}busy=false;draw();return true}
 if(!key){toast('Bitte schick mir zuerst deinen API-Key.');return false}
 keep('user',text);reply();return true}
-const fit=()=>{const v=window.visualViewport;if(box&&v){box.style.height=v.height+'px';box.style.top=v.offsetTop+'px';box.classList.toggle('kb',innerHeight-v.height>120);const l=box.querySelector('.msgs');l.scrollTop=l.scrollHeight}};
-window.visualViewport?.addEventListener('resize',fit);
+
 const behind=on=>['#view','#nav','body>header'].forEach(s=>$(s).inert=on);
 function close(){stops.forEach(f=>f());stops=[];clearTimeout(slow);box?.remove();box=null;behind(false)}
 window.coach={reset(){close();msgs=[];key=null;busy=false;ready=false;note='';uid=null},
 show(){uid=window.cloud.user.uid;if(!busy)note='';const {F,db}=fb();box=document.createElement('div');box.className='chat';box.setAttribute('role','dialog');box.setAttribute('aria-label','Personal Coach');
 box.innerHTML=`<header>${ib('back','Back','','')}<div><i class="face">AI</i><small>Personal Coach</small></div>${ib('dots','Remove API key','','','more')}</header><div class="msgs" aria-live="polite"></div><div class="composer"><input maxlength="1000" placeholder="Message" aria-label="Message" enterkeyhint="send" autocomplete="off" autocorrect="off">${ib('up','Send','','','send')}</div>`;
-document.body.append(box);behind(true);fit();const input=box.querySelector('input'),go=box.querySelector('.send');
+document.body.append(box);behind(true);pinChat();const input=box.querySelector('input'),go=box.querySelector('.send');
 const submit=async()=>{const t=input.value.trim();if(!t||busy)return;input.value='';if(!await send(t))input.value=t};
 box.querySelector('[aria-label=Back]').onclick=close;go.onpointerdown=e=>e.preventDefault();go.onclick=submit;input.onkeydown=e=>{if(e.key=='Enter'&&!e.isComposing)submit()};
 box.querySelector('.more').onclick=async()=>{if(!key||!await ask('Remove your API key from your account?','Remove'))return;try{await F.deleteDoc(R('private','ai'));key=null;draw()}catch(e){toast('That did not work. Check the Firestore rules.')}};

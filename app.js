@@ -162,7 +162,7 @@ document.addEventListener('change',async ev=>{const e=ev.target;if(e.id=='kind')
 if(e.dataset.p=='name')render();if(e.id=='photo'&&e.files[0]){try{const img=await createImageBitmap(e.files[0]),c=document.createElement('canvas'),m=Math.min(img.width,img.height);c.width=c.height=256;c.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,256,256);(S.profile||={}).photo=c.toDataURL('image/jpeg',.8);save();render()}catch(x){toast('That picture could not be read.')}}
 if(e.id=='imp'){try{const d=JSON.parse(await e.files[0].text());if(!Array.isArray(d.workouts)||!Array.isArray(d.custom))throw 0;if(await ask('Add the workouts from this backup? Nothing is replaced.','Add')){S.workouts.push(...d.workouts.filter(w=>!S.workouts.some(x=>x.id==w.id)));S.workouts.sort((x,y)=>y.startedAt-x.startedAt);S.custom.push(...d.custom.filter(c=>!S.custom.some(x=>x.n==c.n)));save();render()}}catch(x){toast('That is not a DUMMIBELL backup.')}}});
 addEventListener('focusout',()=>setTimeout(()=>{if(!document.activeElement?.matches('input,textarea,select'))scrollTo(0,0)},50));
-const fit=()=>{const v=window.visualViewport;if(v&&v.scale<=1.01){const k=innerHeight-v.height>120;document.body.style.height=k?v.height+'px':'';document.body.classList.toggle('kb',k);if(k)scrollTo(0,0)}};
+const fit=()=>{const v=window.visualViewport;if(v&&v.scale<=1.01&&!document.querySelector('.chat')){const k=innerHeight-v.height>120;document.body.style.height=k?v.height+'px':'';document.body.classList.toggle('kb',k);if(k)scrollTo(0,0)}};
 window.visualViewport?.addEventListener('resize',fit);
 document.addEventListener('visibilitychange',awake);
 setInterval(tick,500);render();

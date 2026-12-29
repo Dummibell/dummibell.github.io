@@ -20,6 +20,14 @@ const later=()=>{if(!queued)queued=requestAnimationFrame(()=>{queued=0;overlay()
 new MutationObserver(m=>{if(m.some(r=>r.type=='attributes'||[...r.addedNodes,...r.removedNodes].some(n=>n.className!='hx')))later()}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','open']});
 document.addEventListener('scroll',()=>{clearTimeout(rest);rest=setTimeout(overlay,120)},true);
 document.addEventListener('click',e=>{const b=e.target.closest?.('button');if(b&&!b.matches('[data-a],[data-s]')&&!b.closest('.ob'))buzz(8)},true);
+// one place that keeps a chat sitting on the keyboard; without a focused field CSS alone places it
+function pinChat(){const box=document.querySelector('.chat'),v=window.visualViewport;if(!box||!v)return;
+const typing=box.contains(document.activeElement)&&document.activeElement.matches('input:not([type=checkbox])'),list=box.querySelector('.msgs'),end=list.scrollHeight-list.scrollTop-list.clientHeight<80;
+box.style.top=typing?v.offsetTop+'px':'';box.style.height=typing?v.height+'px':'';box.style.bottom=typing?'auto':'';box.classList.toggle('kb',typing);if(end)list.scrollTop=list.scrollHeight}
+// iOS reports the keyboard late and not always with an event, so follow it for a moment after each focus change
+let until=0;const follow=()=>{pinChat();if(Date.now()<until)requestAnimationFrame(follow)},chase=()=>{until=Date.now()+900;requestAnimationFrame(follow)};
+['focusin','focusout'].forEach(t=>document.addEventListener(t,chase));
+['resize','scroll'].forEach(t=>window.visualViewport?.addEventListener(t,pinChat));
 let lock=null;
 async function awake(){try{if(S.active&&!lock&&!document.hidden){lock=await navigator.wakeLock?.request('screen');lock?.addEventListener('release',()=>lock=null)}else if(!S.active&&lock){await lock.release()}}catch(e){}}
 function autoRest(){if(S.autoRest!==false&&S.active&&!S.timer)S.timer={end:Date.now()+S.rest*1000}}

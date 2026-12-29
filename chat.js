@@ -24,8 +24,7 @@ const typing=on=>{if(open)fb().F.setDoc(R('chats',id(open),'typing',me.uid),{at:
 async function send(data){if(!clean(data.text??data.workout))return toast('Please keep it friendly. This was not sent.'),false;
 const {F,db}=fb(),b=F.writeBatch(db),at=F.serverTimestamp();b.set(F.doc(C('chats',id(open),'messages')),{...data,from:me.uid,at});b.set(R('users',me.uid,'rate','chat'),{at});
 typedAt=0;typing(false);buzz(12);b.commit().catch(e=>toast(e.code=='permission-denied'?'Not sent. Wait a moment or check the Firestore rules.':'Not sent.'));return true}
-const fit=()=>{const v=window.visualViewport;if(box&&v){box.style.height=v.height+'px';box.style.top=v.offsetTop+'px';box.classList.toggle('kb',innerHeight-v.height>120);const l=box.querySelector('.msgs');l.scrollTop=l.scrollHeight}};
-window.visualViewport?.addEventListener('resize',fit);
+
 function close(){behind(false);typing(false);box?.remove();box=null;open=null;changed()}
 function show(u){const p=window.social.person(u);open=u;shown=new Set(rooms[u]?.msgs.map(m=>m.id));box=document.createElement('div');box.className='chat';box.setAttribute('role','dialog');box.setAttribute('aria-label','Chat with '+(p.name||'friend'));
 box.innerHTML=`<header>${ib('back','Back','','')}<div><i class="face">${esc((p.name||'?')[0].toUpperCase())}</i><small>${esc(p.name||'Friend')}</small></div>${ib('dots','Report or block','','','more')}</header><div class="msgs" aria-live="polite"></div><div class="picker" hidden></div>
@@ -41,7 +40,7 @@ if(await send({workout:JSON.stringify({title:w.title,type:w.type,duration:w.dura
 box.querySelector('.more').onclick=async()=>{const u2=open;if(!await ask('Report and block this person?','Report and block'))return;const {F}=fb();
 try{await F.setDoc(F.doc(C('reports')),{from:me.uid,about:u2,messages:rooms[u2].msgs.slice(-10).map(m=>({from:m.from,text:m.text||m.workout})),at:F.serverTimestamp()});
 await F.setDoc(R('users',me.uid,'blocks',u2),{at:F.serverTimestamp()});close();await F.deleteDoc(R('friends',id(u2)));toast('Blocked and reported')}catch(e){toast('That did not work. Check the Firestore rules.')}};
-fit();draw()}
+pinChat();draw()}
 window.chat={unread,show,sync(user,friends){if(user?.uid!=me?.uid){Object.values(rooms).forEach(r=>r.subs.forEach(f=>f()));rooms={};if(box){behind(false);box.remove();box=null;open=null}}me=user;if(!me)return;
 for(const u of Object.keys(rooms))if(!friends.includes(u)){rooms[u].subs.forEach(f=>f());delete rooms[u];if(open==u)close()}friends.filter(u=>!rooms[u]).forEach(join)}};
 })();
