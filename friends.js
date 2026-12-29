@@ -4,7 +4,7 @@ const fb=()=>window.cloud.fb,R=(...p)=>fb().F.doc(fb().db,...p),C=(...p)=>fb().F
 const pair=(a,b)=>a<b?[a,b]:[b,a];
 const rand=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(x=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[x%32]).join('');
 const oops=e=>{if(e?.code!='unavailable')toast(e?.code=='permission-denied'?'Not allowed. Check the Firestore rules.':'That did not work. Try again.')};
-const redraw=()=>{$('.friends')?.classList.toggle('dot',!!requests.length);if(tab=='Friends'&&!document.activeElement?.matches('input'))render()};
+const redraw=()=>{$('.friends')?.classList.toggle('dot',!!requests.length||friends.some(u=>window.chat?.unread(u)));if(tab=='Friends'&&!document.activeElement?.matches('input'))render()};
 const listen=(ref,fn)=>subs.push(fb().F.onSnapshot(ref,fn,oops));
 const watch=(uid,status)=>{if(!people[uid]){people[uid]={};listen(R('cards',uid),s=>{Object.assign(people[uid],s.data());redraw()})}
 if(status&&!people[uid].live){people[uid].live=true;listen(R('status',uid),s=>{people[uid].training=s.data()?.training;redraw()})}};
@@ -20,10 +20,10 @@ if(!token)b.delete(R('users',me.uid,'requests',other));await b.commit()}
 async function accept(){const token=localStorage.getItem('dummibell-invite');if(!token||!ready||!card)return;localStorage.removeItem('dummibell-invite');
 try{const s=await fb().F.getDoc(R('invites',token)),owner=s.data()?.owner;if(!owner)return toast('This invite link is not valid.');if(owner==me.uid)return toast('That is your own invite link.');
 if(!friends.includes(owner))await befriend(owner,token);tab='Friends';tabF='friends';render();toast('You are now friends.')}catch(e){toast('This invite link has expired or could not be used.')}}
-window.social={
-async start(user){subs.forEach(f=>f());subs=[];me=user;card=null;friends=[];requests=[];people={};invite=null;found=null;sent='';ready=false;redraw();if(!me)return;
+window.social={person:u=>people[u]||{},requests:()=>!!requests.length,
+async start(user){subs.forEach(f=>f());subs=[];window.chat?.sync(null,[]);me=user;card=null;friends=[];requests=[];people={};invite=null;found=null;sent='';ready=false;redraw();if(!me)return;
 try{card=await register();if(me!==user)return;
-listen(fb().F.query(C('friends'),fb().F.where('users','array-contains',me.uid)),s=>{friends=s.docs.map(d=>d.data().users.find(u=>u!=me.uid));friends.forEach(u=>watch(u,true));ready=true;redraw();accept()});
+listen(fb().F.query(C('friends'),fb().F.where('users','array-contains',me.uid)),s=>{friends=s.docs.map(d=>d.data().users.find(u=>u!=me.uid));friends.forEach(u=>watch(u,true));window.chat?.sync(me,friends);ready=true;redraw();accept()});
 listen(C('users',me.uid,'requests'),s=>{requests=s.docs.map(d=>d.id);requests.forEach(u=>watch(u));redraw()});
 await makeInvite();this.publish();redraw()}catch(e){oops(e)}},
 publish(){if(!me||!card||!window.cloud.ready)return;const data={name:myName(),level:levelInfo().level},training=S.active?S.active.startedAt:0,now=JSON.stringify([data,training]);if(now==sent)return;sent=now;
@@ -37,10 +37,10 @@ if(!card)return head+'<p>Connecting…</p>';
 return head+`<div class="seg">${b('Friends','tab','friends',tabF=='friends'?'on':'')}${b('Requests'+(requests.length?` (${requests.length})`:''),'tab','requests',tabF=='requests'?'on':'')}</div>`+(tabF=='requests'?
 requests.map(u=>row(u,b('Accept','yes',u,'fit on')+b('Decline','no',u,'fit'))).join('')+`<h2>Add a friend</h2><div class="row"><input id="code" placeholder="Friend ID" aria-label="Friend ID" maxlength="8" autocapitalize="characters" autocomplete="off" value="${esc(code)}">${b('Find','find','','fit on')}</div>${found?row(found,b('Add','send',found,'fit on')):''}
 <h2>Your ID</h2><div class="row"><b class="myid">${card.code}</b>${b('Copy','copy','','fit')}</div>${b('Share invite link','share','','p share')}`:
-friends.map(u=>row(u,b('Remove','remove',u,'fit ghost'),true)).join('')||'<p>No friends yet.</p>')};
+friends.map(u=>row(u,b(`<svg class="i" viewBox="0 0 24 24" aria-label="Chat"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg>${window.chat.unread(u)?`<em class="badge">${window.chat.unread(u)}</em>`:''}`,'chat',u,'fit chatbtn')+b('Remove','remove',u,'fit ghost'),true)).join('')||'<p>No friends yet.</p>')};
 document.addEventListener('input',e=>{if(e.target.id=='code'){code=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'');found=null}});
 document.addEventListener('click',async e=>{const el=e.target.closest('[data-s]');if(!el)return;const a=el.dataset.s,u=el.dataset.u;buzz(8);
-try{if(a=='tab')tabF=u;
+try{if(a=='tab')tabF=u;if(a=='chat')return window.chat.show(u);
 if(a=='share'){if(!invite)return toast('Link is not ready yet.');if(navigator.share)await navigator.share({title:'DUMMIBELL',text:'Train with me on DUMMIBELL',url:invite}).catch(()=>{});else{await navigator.clipboard.writeText(invite);toast('Link copied')}return}
 if(a=='copy'){await navigator.clipboard.writeText(card.code);toast('ID copied')}
 if(a=='find'){const s=await fb().F.getDoc(R('codes',code||'-')),id=s.data()?.uid;found=null;if(!id)toast('No player with this ID.');else if(id==me.uid)toast('That is your own ID.');else if(friends.includes(id))toast('You are already friends.');else{found=id;watch(id)}}

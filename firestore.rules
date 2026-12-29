@@ -6,8 +6,16 @@ service cloud.firestore {
       allow read, create, update: if own();
       match /items/{item} { allow read, create, update: if own(); }
       match /versions/{version} { allow read, create: if own(); }
+      match /blocks/{other} { allow read, write: if own(); }
+      match /rate/{kind} {
+        allow read: if own();
+        allow create: if own() && request.resource.data.at == request.time;
+        allow update: if own() && request.resource.data.at == request.time
+          && request.time > resource.data.at + duration.value(700, 'ms');
+      }
       match /requests/{from} {
-        allow create: if request.auth != null && request.auth.uid == from && from != uid && request.resource.data.from == from;
+        allow create: if request.auth != null && request.auth.uid == from && from != uid && request.resource.data.from == from
+          && !exists(/databases/$(database)/documents/users/$(uid)/blocks/$(from));
         allow read, delete: if own() || (request.auth != null && request.auth.uid == from);
       }
     }
@@ -35,10 +43,37 @@ service cloud.firestore {
       allow create: if signedIn() && request.resource.data.owner == request.auth.uid
         && request.resource.data.expires < request.time + duration.value(8, 'd');
     }
+    function clean(s) {
+      return !s.lower().matches('(?s)(.*[^a-zäöüß])?(arschloch|hurensohn|wichser|fotze|schlampe|missgeburt|fick dich|bring dich um|kill yourself|kys|fuck you|bitch|asshole|cunt)([^a-zäöüß].*)?');
+    }
+    match /reports/{report} {
+      allow create: if signedIn() && request.resource.data.from == request.auth.uid;
+    }
+    match /chats/{pair} {
+      function member() {
+        return signedIn() && request.auth.uid in pair.split('_')
+          && exists(/databases/$(database)/documents/friends/$(pair));
+      }
+      match /messages/{message} {
+        allow read: if member();
+        allow create: if member() && request.resource.data.from == request.auth.uid
+          && request.resource.data.at == request.time
+          && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/rate/chat).data.at == request.time
+          && ((request.resource.data.keys().hasOnly(['from', 'at', 'text'])
+              && request.resource.data.text is string && request.resource.data.text.size() > 0
+              && request.resource.data.text.size() <= 1000 && clean(request.resource.data.text))
+            || (request.resource.data.keys().hasOnly(['from', 'at', 'workout'])
+              && request.resource.data.workout is string && request.resource.data.workout.size() <= 20000
+              && clean(request.resource.data.workout)));
+      }
+      match /typing/{uid} { allow read: if member(); allow write: if member() && request.auth.uid == uid; }
+      match /reads/{uid} { allow read: if member(); allow write: if member() && request.auth.uid == uid; }
+    }
     match /friends/{pair} {
       allow read, delete: if signedIn() && request.auth.uid in resource.data.users;
       allow create: if signedIn() && request.auth.uid in request.resource.data.users
         && request.resource.data.users.size() == 2
+        && !exists(/databases/$(database)/documents/users/$(other())/blocks/$(request.auth.uid))
         && request.resource.data.users[0] < request.resource.data.users[1]
         && pair == request.resource.data.users[0] + '_' + request.resource.data.users[1]
         && (exists(/databases/$(database)/documents/users/$(request.auth.uid)/requests/$(other()))
