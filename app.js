@@ -1,7 +1,7 @@
 const KEY='dummybell',TYPES=['Running','Walking','Cycling','Swimming','Hiking','Bodyweight','Yoga','Mobility','Home workout','Other'];
 const LIB={Chest:['Bench press','Incline dumbbell press','Push-up'],Back:['Deadlift','Barbell row','Pull-up','Lat pulldown'],Shoulders:['Overhead press','Lateral raise'],Arms:['Biceps curl','Triceps pushdown'],Legs:['Squat','Leg press','Lunge'],Glutes:['Hip thrust'],Core:['Plank','Crunch'],'Full Body':['Burpee','Clean and press'],Other:[]};
 let S={workouts:[],custom:[],active:null,rest:90,timer:null},tab='Dashboard',edit=null,q='',kind='',since='',days=30,pick='';
-try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){toast('Saved data could not be read.')}
+try{Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){localStorage.setItem(KEY+'-corrupt-'+Date.now(),localStorage.getItem(KEY));setTimeout(()=>toast('Saved data could not be read. A copy was kept.'))}
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Could not save. Export a backup in Settings.')}window.cloud?.push()};
 const day=d=>{d=new Date(d);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,10)};
@@ -105,11 +105,13 @@ const act=(a,l)=>`<button class="line" data-a="${a}" data-v=""><span>${l}</span>
 return `<div class="top">${ib('back','Back','go','Dashboard')}</div>
 <div class="profile"><label class="avatar" aria-label="Choose profile picture">${p.photo?`<img src="${esc(p.photo)}" alt="">`:`<span>${esc(initials)}</span>`}<input type="file" id="photo" accept="image/*"></label><h1>${esc(name)}</h1><p>${u?esc(u.email):'Guest · saved on this device only'}</p>${levelBar()}${p.photo?act('nophoto','Remove picture'):'<small>Tap the circle to add a picture</small>'}</div>
 ${u?'':'<button class="p" data-a="account" data-v="">Sign in or create account</button>'}
-<h2>Profile</h2><div class="group"><label class="line"><span>Name</span><input data-p="name" value="${esc(p.name)}" placeholder="${esc(name)}" maxlength="40"></label>${num('weight','Body weight','kg')}${num('height','Height','cm')}</div>
+${u?`<p>${window.cloud.synced?'All changes are saved to your account.':'Waiting to sync. Your data is safe on this device.'}</p>`:''}<h2>Profile</h2><div class="group"><label class="line"><span>Name</span><input data-p="name" value="${esc(p.name)}" placeholder="${esc(name)}" maxlength="40"></label>${num('weight','Body weight','kg')}${num('height','Height','cm')}</div>
 ${u?'<button class="signout" data-a="signout" data-v="">Sign out</button>':''}
 <h2>Workout</h2><div class="group">${sw('haptics','Haptics')}${sw('autoRest','Auto rest timer')}<label class="line"><span>Rest time</span><input type="number" inputmode="numeric" min="5" data-k="rest" value="${S.rest}"><em>sec</em></label></div>
 <h2>Data</h2><div class="group">${act('export','Export backup')}<label class="line"><span>Restore backup</span><em>›</em><input type="file" id="imp" accept=".json" hidden></label>${act('intro','Show introduction')}</div>
-<h2>Custom exercises</h2>${S.custom.length?`<div class="group">${S.custom.map((e,i)=>`<div class="line"><span>${esc(e.n)}<small>${esc(e.c)}</small></span>${btn('Rename','ren','fit',i)}${btn('Delete','delc','fit',i)}</div>`).join('')}</div>`:'<p>Add your own from the exercise list during a workout.</p>'}`}};
+${trashed().length?`<h2>Recently deleted</h2><div class="group">${trashed().slice(0,10).map(w=>`<div class="line"><span>${esc(label(w))}<small>${day(w.startedAt)}</small></span>${btn('Restore','untrash','fit',w.id)}</div>`).join('')}</div>`:''}<h2>Custom exercises</h2>${S.custom.length?`<div class="group">${S.custom.map((e,i)=>`<div class="line"><span>${esc(e.n)}<small>${esc(e.c)}</small></span>${btn('Rename','ren','fit',i)}${btn('Delete','delc','fit',i)}</div>`).join('')}</div>`:'<p>Add your own from the exercise list during a workout.</p>'}`}};
+const trashed=()=>[...new Map([...(window.cloud?.trash||[]),...(S.trash||[])].map(w=>[w.id,w])).values()].filter(w=>!S.workouts.some(x=>x.id==w.id));
+addEventListener('storage',e=>{if(e.key==KEY&&e.newValue){Object.assign(S,JSON.parse(e.newValue));render()}});
 function found(){const v=$('#find').value.trim(),l=lib().filter(e=>(e.n+' '+e.c).toLowerCase().includes(v.toLowerCase()));
 $('#found').innerHTML=l.slice(0,v?8:4).map(e=>btn(`${esc(e.n)}<small>${esc(e.c)}</small>`,'addex','item',e.n)).join('')+(v&&!lib().some(e=>e.n.toLowerCase()==v.toLowerCase())?`<select id="cat" aria-label="Category">${Object.keys(LIB).map(c=>`<option>${c}</option>`).join('')}</select>${btn('Create exercise','newex','item',v)}`:'')}
 function list(){let group='';$('#list').innerHTML=S.workouts.filter(w=>(w.title+label(w)+w.notes+w.exercises.map(e=>e.name)).toLowerCase().includes(q.toLowerCase())&&(!kind||w.type==kind)&&(!since||day(w.startedAt)>=since)).map(w=>{const m=+monday(w.startedAt),now=monday(Date.now()),last=new Date(now);last.setDate(last.getDate()-7);const g=m==+now?'This week':m==+last?'Last week':new Date(w.startedAt).toLocaleDateString('en-GB',{month:'long',year:'numeric'});const h=g!=group?`<h2>${group=g}</h2>`:'';return h+item(w)}).join('')||'<p>No matching workouts.</p>'}
@@ -140,13 +142,14 @@ if(a=='reset')S.timer=null;
 if(a=='finish'){if(!w.exercises.some(e=>e.sets.some(s=>s.done))&&w.type=='Gym')return toast('Log at least one set first.');
 if(edit)S.workouts=S.workouts.map(x=>x.id==w.id?w:x);else{const old=records();w.duration=Math.max(0,(Date.now()-w.startedAt)/1000|0);S.workouts.unshift(w);S.active=S.timer=null;const n=records(),pr=Object.keys(n).filter(k=>n[k]>(old[k]||0));doneW={w,pr};S.add=null}
 S.workouts.sort((x,y)=>y.startedAt-x.startedAt);tab=edit?'History':'Workout';edit=null;pos.Workout=0}
-if(a=='drop'){if(!await ask(edit?'Delete this workout?':'Discard this workout?',edit?'Delete':'Discard'))return;if(edit)S.workouts=S.workouts.filter(x=>x.id!=w.id);else S.active=S.timer=null;edit=null;tab='History'}
+if(a=='drop'){if(!await ask(edit?'Delete this workout?':'Discard this workout?',edit?'Delete':'Discard'))return;if(edit){(S.trash||=[]).unshift(...S.workouts.filter(x=>x.id==w.id));S.trash.splice(50);S.workouts=S.workouts.filter(x=>x.id!=w.id)}else S.active=S.timer=null;edit=null;tab='History'}
 if(a=='cancel'){edit=null;tab='History'}
 if(a=='days')days=+v;
 if(a=='ren'){const n=await ask('Exercise name','Save',S.custom[i].n);if(n?.trim())S.custom[i].n=n.trim()}
 if(a=='delc'&&await ask('Delete exercise? History is kept.','Delete'))S.custom.splice(i,1);
 if(a=='export'){const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));l.download='dummibell-backup.json';l.click()}
 if(a=='start'||a=='custom'||a=='finish')pos.Workout=pos.History=0;if(a=='addex'||a=='newex')fq='';
+if(a=='untrash'){const t=trashed().find(x=>x.id==v);if(t){S.workouts.push(t);S.workouts.sort((x,y)=>y.startedAt-x.startedAt);S.trash=(S.trash||[]).filter(x=>x.id!=v);toast('Workout restored')}}
 if(a=='nophoto')delete S.profile.photo;if(a=='intro')intro();if(a=='account')intro(true);if(a=='signout')window.cloud.out();
 if(a=='opt'){S[v]=S[v]===false}
 buzz(['finish','f-save','a-save','done'].includes(a)&&!err?[12,60,18]:['drop','delset','delex','delc'].includes(a)||err?30:8);
@@ -157,7 +160,7 @@ if(e.id=='find'){fq=e.value;return found()}if(e.id=='q'){q=e.value;return list()
 const fk=e.dataset.f;if(fk){const t=S.active&&S.add?S.add:F();t[fk]=fk=='distance'&&t.type=='Swimming'&&e.value!==''?e.value/1000:e.value;return save()}if(e.dataset.p){(S.profile||={})[e.dataset.p]=e.value;return save()}if(!k)return;if(k=='rest')S.rest=Math.max(5,+e.value||90);else if(e.dataset.i)w.exercises[e.dataset.i].sets[e.dataset.j][k]=e.value;else if(k=='start'){if(e.value)w.startedAt=+new Date(e.value)}else if(k=='min')w.duration=e.value*60;else w[k]=e.value;save()});
 document.addEventListener('change',async ev=>{const e=ev.target;if(e.id=='kind'){kind=e.value;list()}if(e.id=='since'){since=e.value;list()}if(e.id=='pick'){pick=e.value;render()}
 if(e.dataset.p=='name')render();if(e.id=='photo'&&e.files[0]){try{const img=await createImageBitmap(e.files[0]),c=document.createElement('canvas'),m=Math.min(img.width,img.height);c.width=c.height=256;c.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,256,256);(S.profile||={}).photo=c.toDataURL('image/jpeg',.8);save();render()}catch(x){toast('That picture could not be read.')}}
-if(e.id=='imp'){try{const d=JSON.parse(await e.files[0].text());if(!Array.isArray(d.workouts)||!Array.isArray(d.custom))throw 0;if(await ask('Replace all current data?','Replace')){d.owner=S.owner;d.onboarded=true;S=d;save();render()}}catch(x){toast('That is not a DUMMIBELL backup.')}}});
+if(e.id=='imp'){try{const d=JSON.parse(await e.files[0].text());if(!Array.isArray(d.workouts)||!Array.isArray(d.custom))throw 0;if(await ask('Add the workouts from this backup? Nothing is replaced.','Add')){S.workouts.push(...d.workouts.filter(w=>!S.workouts.some(x=>x.id==w.id)));S.workouts.sort((x,y)=>y.startedAt-x.startedAt);S.custom.push(...d.custom.filter(c=>!S.custom.some(x=>x.n==c.n)));save();render()}}catch(x){toast('That is not a DUMMIBELL backup.')}}});
 addEventListener('focusout',()=>setTimeout(()=>{if(!document.activeElement?.matches('input,textarea,select'))scrollTo(0,0)},50));
 const fit=()=>{const v=window.visualViewport;if(v&&v.scale<=1.01){const k=innerHeight-v.height>120;document.body.style.height=k?v.height+'px':'';document.body.classList.toggle('kb',k);if(k)scrollTo(0,0)}};
 window.visualViewport?.addEventListener('resize',fit);
