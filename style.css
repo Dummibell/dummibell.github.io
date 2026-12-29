@@ -114,3 +114,6 @@ html,body,body *{touch-action:pan-x pan-y}main,.track section{overscroll-behavio
 @keyframes burst{0%{opacity:1;transform:rotate(var(--r)) translateY(-60px)}100%{opacity:0;transform:rotate(var(--r)) translateY(calc(var(--d) * -1.5)) scaleY(.4)}}
 @media(prefers-reduced-motion:reduce){.lv,.lv h1,.medal,.medal svg,.level em,.burst i{animation:none}}
 @media(max-height:700px){.home{gap:12px}.home .level{padding:8px 12px}.home .level i{margin:4px 0}.home .level small{display:none}}
+.actions{display:flex;gap:8px}.gear{position:relative}.friends.dot::after{content:"";position:absolute;top:8px;right:8px;width:8px;height:8px;border-radius:4px;background:#ff8a7e}
+.face{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;background:#ffffff17;font-style:normal;font-weight:600}.line>span{flex:1;min-width:0}.line small{display:block}.line em{font-style:normal}.on-now{color:#8fd6a0}.line button.fit{flex:none;width:auto}.ghost{background:none;box-shadow:none;color:var(--m)}
+.myid{font-size:24px;letter-spacing:.14em;-webkit-user-select:text;user-select:text}#code{text-transform:uppercase}
