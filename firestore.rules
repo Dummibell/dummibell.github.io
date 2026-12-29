@@ -6,6 +6,8 @@ service cloud.firestore {
       allow read, create, update: if own();
       match /items/{item} { allow read, create, update: if own(); }
       match /versions/{version} { allow read, create: if own(); }
+      match /private/{doc} { allow read, write: if own(); }
+      match /coach/{message} { allow read, create: if own(); }
       match /blocks/{other} { allow read, write: if own(); }
       match /rate/{kind} {
         allow read: if own();

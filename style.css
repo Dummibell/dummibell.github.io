@@ -105,7 +105,7 @@ html,body,body *{touch-action:pan-x pan-y}main,.track section{overscroll-behavio
 .toggle{width:48px;height:28px;border-radius:14px;background:#ffffff26;position:relative}.toggle::after{content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:12px;background:#fff;transition:transform .2s}[aria-checked=true] .toggle{background:var(--a)}[aria-checked=true] .toggle::after{transform:translateX(20px);background:#111214}
 .signout{margin-top:12px;min-height:52px;border-radius:26px;background:#ff6b5e1f;color:#ffa79e;font-weight:600}
 .level{width:100%;text-align:left;padding:16px;border-radius:20px;background:#ffffff0b;box-shadow:inset 0 1px 0 #ffffff1f}.level>div{display:flex;justify-content:space-between;align-items:baseline}.level b{font-size:17px}.level span,.level small{color:var(--m);font-size:12px}
-.level i{display:block;height:8px;margin:8px 0;border-radius:4px;overflow:hidden;background:#ffffff17}.level em{display:block;height:100%;background:var(--a);transform-origin:left;animation:fill .7s ease-out}@keyframes fill{from{transform:scaleX(0)}}
+.level i{display:block;height:8px;margin:8px 0;border-radius:4px;overflow:hidden;background:#ffffff17}.level em{display:block;height:100%;background:var(--a);transform-origin:left}.level em.run{animation:fill .7s ease-out}@keyframes fill{from{transform:scaleX(0)}}
 .gain{text-align:center;margin:0;font-weight:700;color:var(--a)}
 .lv{position:fixed;inset:0;z-index:12;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;background:var(--bg);animation:fade .2s}.lv h1,.lv p{margin:0}.lv h1{font-size:36px;animation:up .4s .25s both}.lv .p{max-width:320px;margin-top:24px}
 .medal{position:relative;width:160px;height:160px;display:grid;place-items:center;animation:medal .6s cubic-bezier(.2,1.6,.4,1) both}.medal svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);fill:#ffffff0d;stroke:var(--a);stroke-width:6;stroke-dasharray:340;animation:ring 1s ease-out both}.medal b{position:relative;font-size:64px}
@@ -147,3 +147,4 @@ html,body,body *{touch-action:pan-x pan-y}main,.track section{overscroll-behavio
 .chat.kb .composer{margin-bottom:8px}
 @media(prefers-reduced-transparency:reduce){.chat header,.composer{background:#1c1d20;backdrop-filter:none}}
 .seg+.line.friend{margin-top:24px}.line.friend{gap:8px}.line.friend button.ghost{padding:0 4px;font-size:14px}.line.friend small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.msg a{color:inherit;text-decoration:underline}

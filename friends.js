@@ -21,7 +21,7 @@ async function accept(){const token=localStorage.getItem('dummibell-invite');if(
 try{const s=await fb().F.getDoc(R('invites',token)),owner=s.data()?.owner;if(!owner)return toast('This invite link is not valid.');if(owner==me.uid)return toast('That is your own invite link.');
 if(!friends.includes(owner))await befriend(owner,token);tab='Friends';tabF='friends';render();toast('You are now friends.')}catch(e){toast('This invite link has expired or could not be used.')}}
 window.social={person:u=>people[u]||{},requests:()=>!!requests.length,
-async start(user){subs.forEach(f=>f());subs=[];window.chat?.sync(null,[]);me=user;card=null;friends=[];requests=[];people={};invite=null;found=null;sent='';ready=false;redraw();if(!me)return;
+async start(user){subs.forEach(f=>f());subs=[];window.coach?.reset();window.chat?.sync(null,[]);me=user;card=null;friends=[];requests=[];people={};invite=null;found=null;sent='';ready=false;redraw();if(!me)return;
 try{card=await register();if(me!==user)return;
 listen(fb().F.query(C('friends'),fb().F.where('users','array-contains',me.uid)),s=>{friends=s.docs.map(d=>d.data().users.find(u=>u!=me.uid));friends.forEach(u=>watch(u,true));window.chat?.sync(me,friends);ready=true;redraw();accept()});
 listen(C('users',me.uid,'requests'),s=>{requests=s.docs.map(d=>d.id);requests.forEach(u=>watch(u));redraw()});
@@ -37,10 +37,10 @@ if(!card)return head+'<p>Connecting…</p>';
 return head+`<div class="seg">${b('Friends','tab','friends',tabF=='friends'?'on':'')}${b('Requests'+(requests.length?` (${requests.length})`:''),'tab','requests',tabF=='requests'?'on':'')}</div>`+(tabF=='requests'?
 requests.map(u=>row(u,b('Accept','yes',u,'fit on')+b('Decline','no',u,'fit'))).join('')+`<h2>Add a friend</h2><div class="row"><input id="code" placeholder="Friend ID" aria-label="Friend ID" maxlength="8" autocapitalize="characters" autocomplete="off" value="${esc(code)}">${b('Find','find','','fit on')}</div>${found?row(found,b('Add','send',found,'fit on')):''}
 <h2>Your ID</h2><div class="row"><b class="myid">${card.code}</b>${b('Copy','copy','','fit')}</div>${b('Share invite link','share','','p share')}`:
-friends.map(u=>row(u,b(`<svg class="i" viewBox="0 0 24 24" aria-label="Chat"><path d="M12 4c5 0 9 3.200 9 7.500S17 19 12 19q-1.500 0-2.900-.4L4 20l1.400-3.600Q3 14.400 3 11.500C3 7.200 7 4 12 4z"/></svg>${window.chat.unread(u)?`<em class="badge">${window.chat.unread(u)}</em>`:''}`,'chat',u,'fit chatbtn')+b('Remove','remove',u,'fit ghost'),true)).join('')||'<p>No friends yet.</p>')};
+`<div class="line friend"><i class="face">AI</i><span>Personal Coach<small>Your AI assistant</small></span><button class="fit chatbtn" data-s="coach" aria-label="Chat with Personal Coach"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4c5 0 9 3.200 9 7.500S17 19 12 19q-1.500 0-2.900-.4L4 20l1.400-3.600Q3 14.400 3 11.500C3 7.200 7 4 12 4z"/></svg></button></div>`+friends.map(u=>row(u,b(`<svg class="i" viewBox="0 0 24 24" aria-label="Chat"><path d="M12 4c5 0 9 3.200 9 7.500S17 19 12 19q-1.500 0-2.900-.4L4 20l1.400-3.600Q3 14.400 3 11.500C3 7.200 7 4 12 4z"/></svg>${window.chat.unread(u)?`<em class="badge">${window.chat.unread(u)}</em>`:''}`,'chat',u,'fit chatbtn')+b('Remove','remove',u,'fit ghost'),true)).join(''))};
 document.addEventListener('input',e=>{if(e.target.id=='code'){code=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'');found=null}});
 document.addEventListener('click',async e=>{const el=e.target.closest('[data-s]');if(!el)return;const a=el.dataset.s,u=el.dataset.u;buzz(8);
-try{if(a=='tab')tabF=u;if(a=='chat')return window.chat.show(u);
+try{if(a=='tab')tabF=u;if(a=='chat')return window.chat.show(u);if(a=='coach')return window.coach.show();
 if(a=='share'){if(!invite)return toast('Link is not ready yet.');if(navigator.share)await navigator.share({title:'DUMMIBELL',text:'Train with me on DUMMIBELL',url:invite}).catch(()=>{});else{await navigator.clipboard.writeText(invite);toast('Link copied')}return}
 if(a=='copy'){await navigator.clipboard.writeText(card.code);toast('ID copied')}
 if(a=='find'){const s=await fb().F.getDoc(R('codes',code||'-')),id=s.data()?.uid;found=null;if(!id)toast('No player with this ID.');else if(id==me.uid)toast('That is your own ID.');else if(friends.includes(id))toast('You are already friends.');else{found=id;watch(id)}}
