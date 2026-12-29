@@ -1,4 +1,6 @@
 (()=>{
+P.dots='M5 12h.01M12 12h.01M19 12h.01';
+const behind=on=>['#view','#nav','body>header'].forEach(s=>$(s).inert=on);
 const BAD='arschloch|hurensohn|wichser|fotze|schlampe|missgeburt|fick dich|bring dich um|kill yourself|kys|fuck you|bitch|asshole|cunt';
 const clean=s=>!new RegExp('(^|[^a-zäöüß])('+BAD+')($|[^a-zäöüß])').test(s.toLowerCase());
 let me=null,rooms={},open=null,box=null,typedAt=0,hide;
@@ -22,13 +24,13 @@ const typing=on=>{if(open)fb().F.setDoc(R('chats',id(open),'typing',me.uid),{at:
 async function send(data){if(!clean(data.text??data.workout))return toast('Please keep it friendly. This was not sent.'),false;
 const {F,db}=fb(),b=F.writeBatch(db),at=F.serverTimestamp();b.set(F.doc(C('chats',id(open),'messages')),{...data,from:me.uid,at});b.set(R('users',me.uid,'rate','chat'),{at});
 typedAt=0;typing(false);buzz(12);b.commit().catch(e=>toast(e.code=='permission-denied'?'Not sent. Wait a moment or check the Firestore rules.':'Not sent.'));return true}
-const fit=()=>{const v=window.visualViewport;if(box&&v){box.style.height=v.height+'px';box.style.top=v.offsetTop+'px';const l=box.querySelector('.msgs');l.scrollTop=l.scrollHeight}};
+const fit=()=>{const v=window.visualViewport;if(box&&v){box.style.height=v.height+'px';box.style.top=v.offsetTop+'px';box.classList.toggle('kb',innerHeight-v.height>120);const l=box.querySelector('.msgs');l.scrollTop=l.scrollHeight}};
 window.visualViewport?.addEventListener('resize',fit);
-function close(){typing(false);box?.remove();box=null;open=null;changed()}
+function close(){behind(false);typing(false);box?.remove();box=null;open=null;changed()}
 function show(u){const p=window.social.person(u);open=u;shown=new Set(rooms[u]?.msgs.map(m=>m.id));box=document.createElement('div');box.className='chat';box.setAttribute('role','dialog');box.setAttribute('aria-label','Chat with '+(p.name||'friend'));
-box.innerHTML=`<header>${ib('back','Back','','')}<div><i class="face">${esc((p.name||'?')[0].toUpperCase())}</i><small>${esc(p.name||'Friend')}</small></div><button class="ib more" aria-label="Report or block">⋯</button></header><div class="msgs" aria-live="polite"></div><div class="picker" hidden></div>
+box.innerHTML=`<header>${ib('back','Back','','')}<div><i class="face">${esc((p.name||'?')[0].toUpperCase())}</i><small>${esc(p.name||'Friend')}</small></div>${ib('dots','Report or block','','','more')}</header><div class="msgs" aria-live="polite"></div><div class="picker" hidden></div>
 <div class="composer">${ib('plus','Send a workout','','','plus')}<input maxlength="1000" placeholder="Message" aria-label="Message" enterkeyhint="send">${ib('up','Send','','','send')}</div>`;
-document.body.append(box);const input=box.querySelector('input'),pick=box.querySelector('.picker');
+document.body.append(box);behind(true);const input=box.querySelector('input'),pick=box.querySelector('.picker');
 const submit=async()=>{const text=input.value.trim();if(text&&await send({text})){input.value=''}};
 box.querySelector('[aria-label=Back]').onclick=close;box.querySelector('.send').onpointerdown=e=>e.preventDefault();box.querySelector('.send').onclick=submit;
 input.onkeydown=e=>{if(e.key=='Enter'&&!e.isComposing)submit()};input.oninput=()=>{if(input.value&&Date.now()-typedAt>3000){typedAt=Date.now();typing(true)}};input.onblur=()=>{typedAt=0;typing(false)};
@@ -40,6 +42,6 @@ box.querySelector('.more').onclick=async()=>{const u2=open;if(!await ask('Report
 try{await F.setDoc(F.doc(C('reports')),{from:me.uid,about:u2,messages:rooms[u2].msgs.slice(-10).map(m=>({from:m.from,text:m.text||m.workout})),at:F.serverTimestamp()});
 await F.setDoc(R('users',me.uid,'blocks',u2),{at:F.serverTimestamp()});close();await F.deleteDoc(R('friends',id(u2)));toast('Blocked and reported')}catch(e){toast('That did not work. Check the Firestore rules.')}};
 fit();draw()}
-window.chat={unread,show,sync(user,friends){if(user?.uid!=me?.uid){Object.values(rooms).forEach(r=>r.subs.forEach(f=>f()));rooms={};if(box){box.remove();box=null;open=null}}me=user;if(!me)return;
+window.chat={unread,show,sync(user,friends){if(user?.uid!=me?.uid){Object.values(rooms).forEach(r=>r.subs.forEach(f=>f()));rooms={};if(box){behind(false);box.remove();box=null;open=null}}me=user;if(!me)return;
 for(const u of Object.keys(rooms))if(!friends.includes(u)){rooms[u].subs.forEach(f=>f());delete rooms[u];if(open==u)close()}friends.filter(u=>!rooms[u]).forEach(join)}};
 })();

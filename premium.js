@@ -7,9 +7,19 @@ v.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-label="${es
 const [yes,no]=v.querySelectorAll('button'),end=r=>{v.remove();res(r)};yes.onclick=()=>end(text?v.querySelector('input').value:true);no.onclick=()=>end(null);
 v.onclick=e=>{if(e.target==v)end(null)};v.onkeydown=e=>{if(e.key=='Escape')end(null)};document.body.append(v);no.focus()})}
 // iOS 26.5+ only ticks on a real tap on a switch, so an invisible one lies over the key buttons
-function overlay(){document.querySelectorAll('.hx').forEach(x=>x.remove());if(!HX||S.haptics===false)return;
-document.querySelectorAll('nav button,.tile,.p[data-a],[data-a=done],.gear,.lv button,.ob section button:not(.google,.create)').forEach(b=>{const l=document.createElement('label');l.className='hx';l.setAttribute('aria-hidden','true');l.innerHTML='<input type="checkbox" switch tabindex="-1">';
-l.style.cssText=`left:${b.offsetLeft}px;top:${b.offsetTop}px;width:${b.offsetWidth}px;height:${b.offsetHeight}px`;l.firstChild.onclick=()=>setTimeout(()=>b.click());b.after(l)})}
+// one invisible switch per button, kept in place so it does not vanish under a finger
+const DIRECT='.google,[data-s=share],[data-s=copy],[data-a=export],[data-a=timer]';
+function overlay(){const on=HX&&S.haptics!==false;
+document.querySelectorAll('.hx').forEach(l=>{if(!on||!l._b?.isConnected||l._b._hx!==l)l.remove()});if(!on)return;
+document.querySelectorAll('button').forEach(b=>{let l=b._hx;if(!b.offsetWidth){l?.remove();return}
+if(!l||!l.isConnected||l.previousSibling!==b){l?.remove();l=document.createElement('label');l.className='hx';l._b=b;b._hx=l;l.setAttribute('aria-hidden','true');l.innerHTML='<input type="checkbox" switch tabindex="-1">';
+l.firstChild.onclick=function(){this.blur();b.matches(DIRECT)?b.click():setTimeout(()=>b.click())};if(b.closest('.composer'))l.onpointerdown=e=>e.preventDefault();b.after(l)}
+const css=`left:${b.offsetLeft}px;top:${b.offsetTop}px;width:${b.offsetWidth}px;height:${b.offsetHeight}px`;if(l._css!=css)l.style.cssText=l._css=css})}
+let queued=0,rest;
+const later=()=>{if(!queued)queued=requestAnimationFrame(()=>{queued=0;overlay()})};
+new MutationObserver(m=>{if(m.some(r=>r.type=='attributes'||[...r.addedNodes,...r.removedNodes].some(n=>n.className!='hx')))later()}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['hidden','open']});
+document.addEventListener('scroll',()=>{clearTimeout(rest);rest=setTimeout(overlay,120)},true);
+document.addEventListener('click',e=>{const b=e.target.closest?.('button');if(b&&!b.matches('[data-a],[data-s]')&&!b.closest('.ob'))buzz(8)},true);
 let lock=null;
 async function awake(){try{if(S.active&&!lock&&!document.hidden){lock=await navigator.wakeLock?.request('screen');lock?.addEventListener('release',()=>lock=null)}else if(!S.active&&lock){await lock.release()}}catch(e){}}
 function autoRest(){if(S.autoRest!==false&&S.active&&!S.timer)S.timer={end:Date.now()+S.rest*1000}}

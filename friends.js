@@ -29,7 +29,7 @@ await makeInvite();this.publish();redraw()}catch(e){oops(e)}},
 publish(){if(!me||!card||!window.cloud.ready)return;const data={name:myName(),level:levelInfo().level},training=S.active?S.active.startedAt:0,now=JSON.stringify([data,training]);if(now==sent)return;sent=now;
 const {F}=fb();Promise.all([F.setDoc(R('cards',me.uid),{...data,code:card.code}),F.setDoc(R('status',me.uid),{training})]).catch(e=>{sent='';oops(e)})}};
 const face=n=>`<i class="face">${esc((n||'?').slice(0,1).toUpperCase())}</i>`;
-const row=(u,extra,status)=>{const p=people[u]||{},on=p.training&&Date.now()-p.training<144e5;return `<div class="line">${face(p.name)}<span>${esc(p.name||'…')}<small>Level ${p.level||1}${status?` · <em class="${on?'on-now':''}">${on?'Training now':'Not training'}</em>`:''}</small></span>${extra}</div>`};
+const row=(u,extra,status)=>{const p=people[u]||{},on=p.training&&Date.now()-p.training<144e5;return `<div class="line friend">${face(p.name)}<span>${esc(p.name||'…')}<small>Level ${p.level||1}${status?` · <em class="${on?'on-now':''}">${on?'Training now':'Not training'}</em>`:''}</small></span>${extra}</div>`};
 const b=(label,act,v='',cls='')=>`<button class="${cls}" data-s="${act}" data-u="${esc(v)}">${label}</button>`;
 views.Friends=()=>{const head=`<div class="top">${ib('back','Back','go','Dashboard')}</div><h1>Friends</h1>`;
 if(!window.cloud?.user)return head+`<div class="empty"><p>Create an account to add friends.</p><button class="p" data-a="account" data-v="">Sign in or create account</button></div>`;
@@ -37,7 +37,7 @@ if(!card)return head+'<p>Connecting…</p>';
 return head+`<div class="seg">${b('Friends','tab','friends',tabF=='friends'?'on':'')}${b('Requests'+(requests.length?` (${requests.length})`:''),'tab','requests',tabF=='requests'?'on':'')}</div>`+(tabF=='requests'?
 requests.map(u=>row(u,b('Accept','yes',u,'fit on')+b('Decline','no',u,'fit'))).join('')+`<h2>Add a friend</h2><div class="row"><input id="code" placeholder="Friend ID" aria-label="Friend ID" maxlength="8" autocapitalize="characters" autocomplete="off" value="${esc(code)}">${b('Find','find','','fit on')}</div>${found?row(found,b('Add','send',found,'fit on')):''}
 <h2>Your ID</h2><div class="row"><b class="myid">${card.code}</b>${b('Copy','copy','','fit')}</div>${b('Share invite link','share','','p share')}`:
-friends.map(u=>row(u,b(`<svg class="i" viewBox="0 0 24 24" aria-label="Chat"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg>${window.chat.unread(u)?`<em class="badge">${window.chat.unread(u)}</em>`:''}`,'chat',u,'fit chatbtn')+b('Remove','remove',u,'fit ghost'),true)).join('')||'<p>No friends yet.</p>')};
+friends.map(u=>row(u,b(`<svg class="i" viewBox="0 0 24 24" aria-label="Chat"><path d="M12 4c5 0 9 3.200 9 7.500S17 19 12 19q-1.500 0-2.900-.4L4 20l1.400-3.600Q3 14.400 3 11.500C3 7.200 7 4 12 4z"/></svg>${window.chat.unread(u)?`<em class="badge">${window.chat.unread(u)}</em>`:''}`,'chat',u,'fit chatbtn')+b('Remove','remove',u,'fit ghost'),true)).join('')||'<p>No friends yet.</p>')};
 document.addEventListener('input',e=>{if(e.target.id=='code'){code=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'');found=null}});
 document.addEventListener('click',async e=>{const el=e.target.closest('[data-s]');if(!el)return;const a=el.dataset.s,u=el.dataset.u;buzz(8);
 try{if(a=='tab')tabF=u;if(a=='chat')return window.chat.show(u);

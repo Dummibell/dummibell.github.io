@@ -131,3 +131,19 @@ html,body,body *{touch-action:pan-x pan-y}main,.track section{overscroll-behavio
 .composer{display:flex;gap:8px;padding:8px 12px max(env(safe-area-inset-bottom),8px)}.composer input{border-radius:22px;font-size:16px}.composer .ib{border-radius:50%;background:#ffffff12;color:var(--t)}.composer .send{background:var(--a);color:#111214}
 .picker{max-height:40%;overflow-y:auto;padding:0 16px;border-top:1px solid var(--line)}.picker[hidden]{display:none}.picker .item{width:100%}
 @media(prefers-reduced-motion:reduce){.chat,.msg.pop,.dots3 i{animation:none}}
+.sheet{position:relative}.msgs,.picker{position:relative}
+.item:has(+.hx:last-child),.group .line:has(+.hx:last-child){border:0}
+.seg+.friend,.seg+h2,.seg+p{margin-top:24px}
+.line.friend{margin-top:12px;padding:12px;border:0;border-radius:22px;background:#ffffff0d;box-shadow:inset 0 1px 0 #ffffff2e,inset 0 0 0 .5px #ffffff1a,0 12px 24px -16px #000}
+.line button.chatbtn{width:56px;height:44px;min-height:44px;padding:0;border-radius:14px;background:#ffffff17;box-shadow:inset 0 1px 0 #ffffff47,inset 0 0 0 .5px #ffffff30}.badge{top:-6px;right:-6px}
+.chat{padding-top:0}
+.chat header,.composer{background:#ffffff12;-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);box-shadow:inset 0 1px 0 #ffffff33,inset 0 0 0 .5px #ffffff1f,0 16px 32px -20px #000}
+.chat header{position:absolute;z-index:2;left:8px;right:8px;top:calc(env(safe-area-inset-top) + 8px);padding:8px;border:0;border-radius:32px}
+.chat header .ib,.composer .ib{border-radius:50%;background:#ffffff14;color:var(--t);box-shadow:inset 0 1px 0 #ffffff38}.chat header .more .i{stroke-width:3}
+.chat header div small{padding:0 12px;border-radius:12px;background:#ffffff14;color:var(--t);box-shadow:inset 0 1px 0 #ffffff2e}
+.msgs{padding-top:calc(env(safe-area-inset-top) + 112px)}
+.msg{box-shadow:inset 0 1px 0 #ffffff29,inset 0 0 0 .5px #ffffff14,0 8px 16px -12px #000}.msg.mine{box-shadow:inset 0 1px 0 #fff,0 8px 16px -12px #000}
+.composer{margin:0 8px max(env(safe-area-inset-bottom),8px);padding:6px;border-radius:30px;align-items:center}.composer input{background:#0000004d}.composer .send{background:var(--a);color:#111214}
+.chat.kb .composer{margin-bottom:8px}
+@media(prefers-reduced-transparency:reduce){.chat header,.composer{background:#1c1d20;backdrop-filter:none}}
+.seg+.line.friend{margin-top:24px}.line.friend{gap:8px}.line.friend button.ghost{padding:0 4px;font-size:14px}.line.friend small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
