@@ -66,7 +66,10 @@ service cloud.firestore {
               && request.resource.data.text.size() <= 1000 && clean(request.resource.data.text))
             || (request.resource.data.keys().hasOnly(['from', 'at', 'workout'])
               && request.resource.data.workout is string && request.resource.data.workout.size() <= 20000
-              && clean(request.resource.data.workout)));
+              && clean(request.resource.data.workout))
+            || (request.resource.data.keys().hasOnly(['from', 'at', 'sticker'])
+              && request.resource.data.sticker is string
+              && request.resource.data.sticker.matches('[a-z-]{1,30}')));
       }
       match /typing/{uid} { allow read: if member(); allow write: if member() && request.auth.uid == uid; }
       match /reads/{uid} { allow read: if member(); allow write: if member() && request.auth.uid == uid; }

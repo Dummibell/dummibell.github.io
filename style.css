@@ -169,3 +169,9 @@ main.sliding{position:fixed;z-index:8;margin:0;max-width:none;background:var(--b
 .body figcaption{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 12px;margin-top:8px;font-size:11px;color:var(--m)}.body figcaption span{display:flex;align-items:center;gap:4px}.body figcaption i{width:8px;height:8px;border-radius:4px}.body figcaption .idle{background:#66628a}.body figcaption .low{background:#a4568c}.body figcaption .mid{background:#d63768}.body figcaption .high{background:#f7153c}
 .hint{display:block;margin:4px 0}#more>summary{min-height:52px;justify-content:center;margin-top:16px;border-radius:26px;background:#ffffff0f;color:var(--t)}
 .body figcaption i{display:block;flex:none;margin:0;padding:0;gap:0}
+.plusmenu{position:relative;display:flex;gap:8px;padding:0 16px 8px}.plusmenu[hidden]{display:none}
+.plusmenu button{width:auto;padding:8px 20px;border-radius:24px;background:#ffffff14;box-shadow:inset 0 1px 0 #ffffff47,inset 0 0 0 .5px #ffffff26,0 12px 24px -14px #000;-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);animation:send .22s ease-out}
+.stickers{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:12px 0}.stickers button{aspect-ratio:1;min-height:0;padding:6px;border-radius:20px;background:#ffffff0d;box-shadow:inset 0 1px 0 #ffffff26}.stickers img{display:block;width:100%;height:100%;object-fit:contain}
+.picker{max-height:44%;flex:none}
+.msg.sticker{background:none;box-shadow:none;padding:0;width:148px;max-width:60%}.msg.sticker::after{display:none}.msg.sticker img{display:block;width:100%;aspect-ratio:1}
+@media(prefers-reduced-motion:reduce){.plusmenu button{animation:none}}
