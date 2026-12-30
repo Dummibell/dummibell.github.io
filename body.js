@@ -3,6 +3,7 @@ const MUSCLES={chest:'Chest',back:'Back',shoulders:'Shoulders',biceps:'Biceps',t
 function worked(name){const n=name.toLowerCase(),has=r=>r.test(n),cat=lib().find(e=>e.n==name)?.c;
 if(has(/wrist|forearm|farmer|dead hang|reverse curl/))return {forearms:1};
 if(has(/calf/))return {calves:1};
+if(has(/deadlift/)&&!has(/romanian|stiff/))return {back:1,glutes:1,hams:.5};
 if(has(/leg curl|romanian|good morning|nordic|stiff/))return {hams:1,glutes:.5,back:.5};
 if(has(/leg extension/))return {quads:1};
 return {Chest:{chest:1,shoulders:.5,triceps:.5},Back:{back:1,biceps:.5,forearms:.5},Shoulders:{shoulders:1,triceps:.5},
@@ -31,12 +32,9 @@ const BACK=[...ARM,['back','M59.300 31L55 32Q53 42 40 48Q50 52 54 62L59.300 86Z'
 ['glutes','M59.300 126Q47 118 40 130Q36 144 46 151Q56 153 59.300 143Z'],
 ['hams','M42 154Q48 155 49 160L47.500 188Q42 182 40 170Q39 160 42 154Z'],['hams','M51 155Q58 153 58 158Q57 174 53 188Q49 178 50 164Z'],
 ['calves','M45 195Q40 204 40.500 216Q43 227 48 223Q50 208 45 195Z'],['calves','M51 195Q56 204 55 219Q52 228 49.500 223Q48 208 51 195Z'],['calves','M43 228Q49 234 53 230L50.500 244H46.500Z']];
-const SPOT={chest:[0,47,60],shoulders:[0,31,59],biceps:[0,31,83],triceps:[1,30,80],forearms:[0,20,113],core:[0,55,96],back:[1,49,86],glutes:[1,48,137],quads:[0,45,155],hams:[1,45,170],calves:[1,47,210]};
-function bodyMap(m){const max=Math.max(1,...Object.values(m));
-const heat=k=>!m[k]?'idle':m[k]/max<.34?'low':m[k]/max<.67?'mid':'high';
+// colours stand for fixed set counts, so the same colour always means the same amount
+function bodyMap(m,[mid,high]=[5,10]){const heat=k=>!m[k]?'idle':m[k]<mid?'low':m[k]<high?'mid':'high';
 const figure=list=>{const half=`<path class="skin" d="${SILHOUETTE}"/>`+list.map(([k,d])=>`<path class="m ${heat(k)}" d="${d}"/>`).join('');
 return `<ellipse class="skin" cx="60" cy="17" rx="11" ry="14"/>${half}<g transform="matrix(-1 0 0 1 120 0)">${half}</g>`};
-const tags=Object.entries(m).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([k,v],i)=>{const [side,x,y]=SPOT[k],cx=side*120+(i?120-x:x);
-return `<g class="tag"><rect x="${cx-15}" y="${y-8}" width="30" height="16" rx="8"/><text x="${cx}" y="${y+3}">${Math.round(v/max*100)}%</text></g>`}).join('');
-return `<figure class="body"><svg viewBox="0 0 240 280" role="img" aria-label="Trained muscles: ${Object.keys(m).map(k=>MUSCLES[k]).join(', ')||'none'}">${figure(FRONT)}<g transform="translate(120 0)">${figure(BACK)}</g>${tags}<text class="side" x="60" y="277">Front</text><text class="side" x="180" y="277">Back</text></svg></figure>`}
+return `<figure class="body"><svg viewBox="0 0 240 280" role="img" aria-label="Trained muscles: ${Object.keys(m).map(k=>MUSCLES[k]).join(', ')||'none'}">${figure(FRONT)}<g transform="translate(120 0)">${figure(BACK)}</g><text class="side" x="60" y="277">Front</text><text class="side" x="180" y="277">Back</text></svg><figcaption>${[['idle','None'],['low',`Under ${mid} sets`],['mid',`${mid}–${high-1}`],['high',`${high}+`]].map(([c,t])=>`<span><i class="${c}"></i>${t}</span>`).join('')}</figcaption></figure>`}
 function muscleBars(m){const list=Object.entries(m).sort((a,b)=>b[1]-a[1]),max=list[0]?.[1];return list.map(([k,v])=>`<div class="mbar"><span>${MUSCLES[k]}</span><i><em style="transform:scaleX(${v/max})"></em></i><b>${+v.toFixed(1)}</b></div>`).join('')}

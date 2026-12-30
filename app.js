@@ -20,7 +20,7 @@ const label=w=>w.title&&w.title!=w.type+' workout'?w.title:w.type=='Gym'?'Streng
 const metric=w=>w.distance?w.distance+' km':vol(w)?vol(w).toLocaleString('en-GB')+' kg':mins(w)+' min';
 const item=w=>`<button class="item line" data-a="view" data-v="${w.id}"><span>${esc(label(w))}<small>${new Date(w.startedAt).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})} · ${mins(w)} min</small></span><b>${esc(metric(w))}</b></button>`;
 const monday=t=>{const d=new Date(t);d.setHours(0,0,0,0);d.setDate(d.getDate()-(d.getDay()+6)%7);return d};
-let detail=null,cameFrom='';
+let more=false,detail=null,cameFrom='';
 function records(){const r={};S.workouts.forEach(w=>w.exercises.forEach(e=>e.sets.forEach(s=>{if(s.done&&s.weight>0&&s.reps>0&&!(r[e.name]>=s.weight))r[e.name]=+s.weight})));return r}
 function streak(){const d=new Set(S.workouts.map(w=>day(w.startedAt))),t=new Date();if(!d.has(day(t)))t.setDate(t.getDate()-1);let n=0;while(d.has(day(t))){n++;t.setDate(t.getDate()-1)}return n}
 
@@ -85,28 +85,26 @@ ${!edit&&['Gym','Bodyweight','Home workout'].includes(w.type)?btn('Add exercise'
 ${edit?'':`<div class="g dock"><b id="rest"></b><div class="row">${ib(S.timer?.end?'pause':'play',S.timer?.end?'Pause rest timer':'Start rest timer','timer','','on')+ib('reset','Reset rest timer','reset','')}<input type="number" min="5" data-k="rest" aria-label="Rest seconds" value="${S.rest}"></div></div>`}
 <div class="row">${btn(edit?'Save changes':'Finish workout','finish','p')}${btn(edit?'Delete':'Discard','drop','fit')}${edit?btn('Cancel','cancel','fit'):''}</div>`},
 History(){const w=S.workouts.find(x=>x.id==detail);
-if(w)return `<div class="top">${ib('back','Back','unview','')}</div><h1>${esc(label(w))}</h1><p>${new Date(w.startedAt).toLocaleString('en-GB',{dateStyle:'full',timeStyle:'short'})}</p>${summary(w)}${Object.keys(muscles([w])).length?`<h2>Muscles worked</h2>${bodyMap(muscles([w]))}${muscleBars(muscles([w]))}`:''}${w.exercises.map(e=>`<h2>${esc(e.name)}</h2>${e.sets.filter(x=>x.done).map((x,i)=>`<div class="line"><span>Set ${i+1}</span><b>${x.weight?esc(x.weight)+' kg × ':''}${esc(x.reps)} reps</b></div>`).join('')}`).join('')}${btn('Edit workout','open','',w.id)}`;
+if(w)return `<div class="top">${ib('back','Back','unview','')}</div><h1>${esc(label(w))}</h1><p>${new Date(w.startedAt).toLocaleString('en-GB',{dateStyle:'full',timeStyle:'short'})}</p>${summary(w)}${Object.keys(muscles([w])).length?`<h2>Muscles worked</h2>${bodyMap(muscles([w]),[3,6])}${muscleBars(muscles([w]))}`:''}${w.exercises.map(e=>`<h2>${esc(e.name)}</h2>${e.sets.filter(x=>x.done).map((x,i)=>`<div class="line"><span>Set ${i+1}</span><b>${x.weight?esc(x.weight)+' kg × ':''}${esc(x.reps)} reps</b></div>`).join('')}`).join('')}${btn('Edit workout','open','',w.id)}`;
 detail=null;if(!S.workouts.length)return `<h1>History</h1><div class="empty"><p>No workouts yet. Your finished workouts appear here.</p>${btn('Start workout','go','p','Workout')}</div>`;
 return `<h1>History</h1><input id="q" placeholder="Search" aria-label="Search workouts" value="${esc(q)}"><details ${kind||since?'open':''}><summary>Filter</summary><div class="row"><select id="kind" aria-label="Activity type"><option value="">All types</option>${[...new Set(S.workouts.map(w=>w.type))].map(t=>`<option ${t==kind?'selected':''}>${esc(t)}</option>`).join('')}</select><input id="since" type="date" aria-label="From date" value="${since}"></div></details><div id="list"></div>`},
 Progress(){const all=S.workouts;if(!all.length)return `<h1>Progress</h1><div class="empty">${bodyMap({})}<p>Your muscles light up here after your first workout.</p>${btn('Start workout','go','p','Workout')}</div>`;
-const W=all.filter(w=>!days||w.startedAt>Date.now()-days*864e5),time=Math.round(sum(W,mins)),km=sum(W,w=>+w.distance||0),kg=sum(W,vol);
-const week=all.filter(w=>w.startedAt>=+monday(Date.now())),wm=muscles(week),rm=muscles(W);
-const weeks=[7,6,5,4,3,2,1,0].map(k=>{const a=monday(Date.now());a.setDate(a.getDate()-7*k);const b=new Date(a);b.setDate(b.getDate()+7);return {a,n:all.filter(w=>w.startedAt>=+a&&w.startedAt<+b).length}}),max=Math.max(1,...weeks.map(x=>x.n));
-let row=0;for(let i=7;i>=0;i--){if(weeks[i].n)row++;else if(i<7)break}
-const count={};W.forEach(w=>w.exercises.forEach(e=>{const n=e.sets.filter(x=>x.done).length;if(n)count[e.name]=(count[e.name]||0)+n}));
-const top=Object.entries(count).sort((a,b)=>b[1]-a[1]).slice(0,3),types={};W.forEach(w=>types[label({type:w.type})]=(types[label({type:w.type})]||0)+1);
-const names=Object.keys(records());if(!names.includes(pick))pick=names[0];
-const best=W.map(w=>Math.max(0,...w.exercises.filter(e=>e.name==pick).flatMap(e=>e.sets).filter(x=>x.done&&x.reps>0).map(x=>+x.weight||0))).filter(v=>v).reverse(),hi=Math.max(...best);
-const oneRm=n=>Math.round(Math.max(...all.flatMap(w=>w.exercises.filter(e=>e.name==n).flatMap(e=>e.sets)).filter(x=>x.done&&x.weight>0&&x.reps>0).map(x=>x.weight*(x.reps>1?1+x.reps/30:1))));
+const W=all.filter(w=>!days||w.startedAt>Date.now()-days*864e5),time=Math.round(sum(W,mins)),kg=sum(W,vol);
+const wm=muscles(all.filter(w=>w.startedAt>=+monday(Date.now()))),order=Object.entries(wm).sort((a,b)=>b[1]-a[1]),rm=muscles(W);
 const line=(a,b)=>`<div class="line"><span>${esc(a)}</span><b>${esc(b)}</b></div>`;
-return `<h1>Progress</h1><h2>This week</h2>${bodyMap(wm)}${Object.keys(wm).length?`<p class="center">${Object.entries(wm).sort((a,b)=>b[1]-a[1]).slice(0,3).map(x=>MUSCLES[x[0]]).join(' · ')}</p>`:'<p class="center">Nothing trained yet this week.</p>'}
-<div class="seg">${[7,30,90,0].map(d=>btn(d?d+' days':'All','days',d==days?'on':'',d)).join('')}</div>
-<div class="grid">${[[W.length,'Workouts'],[time<60?time+' min':(time/60).toFixed(1)+' h','Active time'],[kg>=1000?(kg/1000).toFixed(1)+' t':kg+' kg','Weight moved'],[km?+km.toFixed(1)+' km':'–','Distance'],[W.length?Math.round(time/W.length)+' min':'–','Average workout'],[row+(row==1?' week':' weeks'),'In a row']].map(([v,l])=>`<div><b>${v}</b><small>${l}</small></div>`).join('')}</div>
+const weeks=[5,4,3,2,1,0].map(k=>{const a=monday(Date.now());a.setDate(a.getDate()-7*k);const b=new Date(a);b.setDate(b.getDate()+7);return {a,n:all.filter(w=>w.startedAt>=+a&&w.startedAt<+b).length}}),max=Math.max(1,...weeks.map(x=>x.n));
+const rec=records(),names=Object.keys(rec);if(!names.includes(pick))pick=names[0];
+const best=W.map(w=>Math.max(0,...w.exercises.filter(e=>e.name==pick).flatMap(e=>e.sets).filter(x=>x.done&&x.reps>0).map(x=>+x.weight||0))).filter(v=>v).reverse(),hi=Math.max(...best);
+return `<h1>Progress</h1>
+<h2>Muscles this week</h2>${bodyMap(wm)}${order.length?order.slice(0,3).map(([k,v])=>line(MUSCLES[k],+v.toFixed(1)+(v==1?' set':' sets'))).join(''):'<p class="center">Nothing trained yet this week.</p>'}<small class="hint">Helping muscles count as half a set, 15 minutes of cardio as one set.</small>
+<h2>Your training</h2><div class="seg">${[[7,'7 days'],[30,'30 days'],[0,'All time']].map(([d,t])=>btn(t,'days',d==days?'on':'',d)).join('')}</div>
+<div class="grid">${[[W.length,'Workouts'],[time<60?time+' min':(time/60).toFixed(1)+' h','Time trained'],[kg.toLocaleString('en-GB')+' kg','Total lifted']].map(([v,l])=>`<div><b>${v}</b><small>${l}</small></div>`).join('')}</div>
+${names.length?`<h2>Your heaviest lifts</h2>${names.sort((a,b)=>rec[b]-rec[a]).slice(0,3).map(n=>line(n,rec[n]+' kg')).join('')}`:''}
+<h2>Last workouts</h2><small class="hint">Tap one to see its muscles.</small>${all.slice(0,3).map(item).join('')}
+<details id="more" ${more?'open':''}><summary>More details</summary>
 <h2>Workouts per week</h2><div class="bars">${weeks.map(x=>`<div aria-label="Week of ${day(x.a)}: ${x.n} workouts"><b>${x.n}</b><i style="height:${x.n/max*64+2}px"></i><small>${x.a.getDate()}/${x.a.getMonth()+1}</small></div>`).join('')}</div>
 ${Object.keys(rm).length?`<h2>Sets per muscle</h2>${muscleBars(rm)}`:''}
-${top.length?`<h2>Most trained</h2>${top.map(([n,v])=>line(n,v+' sets')).join('')}`:''}${Object.entries(types).sort((a,b)=>b[1]-a[1]).map(([t,n])=>line(t,n+'×')).join('')}
-${names.length?`<h2>Personal records</h2>${names.slice(0,6).map(n=>line(n,records()[n]+' kg · est. max '+oneRm(n)+' kg')).join('')}<h2>Strength trend</h2><select id="pick" aria-label="Exercise">${names.map(n=>`<option ${n==pick?'selected':''}>${esc(n)}</option>`).join('')}</select>${best.length>1?`<svg role="img" aria-label="Heaviest weight per workout: ${best.join(', ')} kg" viewBox="0 0 100 40" preserveAspectRatio="none"><polyline fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" points="${best.map((v,i)=>i*100/(best.length-1)+','+(38-v/hi*34)).join(' ')}"/></svg><p>${best[0]} kg first, ${best.at(-1)} kg latest.</p>`:'<p>Log this exercise twice in this period to see the trend.</p>'}`:''}
-<h2>Recent workouts</h2>${all.slice(0,5).map(item).join('')}`},
+${names.length?`<h2>Weight over time</h2><select id="pick" aria-label="Exercise">${names.map(n=>`<option ${n==pick?'selected':''}>${esc(n)}</option>`).join('')}</select>${best.length>1?`<svg role="img" aria-label="Heaviest weight per workout: ${best.join(', ')} kg" viewBox="0 0 100 40" preserveAspectRatio="none"><polyline fill="none" stroke="currentColor" stroke-width="2" vector-effect="non-scaling-stroke" points="${best.map((v,i)=>i*100/(best.length-1)+','+(38-v/hi*34)).join(' ')}"/></svg><p>${best[0]} kg first, ${best.at(-1)} kg latest.</p>`:'<p>Do this exercise twice to see a line here.</p>'}`:''}</details>`},
 Settings(){const u=window.cloud?.user,p=S.profile||{},name=p.name||u?.displayName||u?.email?.split('@')[0]||'Guest';
 const initials=name.trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase();
 const sw=(k,l)=>`<button class="line" role="switch" aria-checked="${S[k]!==false}" data-a="opt" data-v="${k}"><span>${l}</span><i class="toggle"></i></button>`;
@@ -121,6 +119,7 @@ ${u?'<button class="signout" data-a="signout" data-v="">Sign out</button>':''}
 <h2>Data</h2><div class="group">${act('export','Export backup')}<label class="line"><span>Restore backup</span><em>›</em><input type="file" id="imp" accept=".json" hidden></label>${act('intro','Show introduction')}</div>
 ${trashed().length?`<h2>Recently deleted</h2><div class="group">${trashed().slice(0,10).map(w=>`<div class="line"><span>${esc(label(w))}<small>${day(w.startedAt)}</small></span>${btn('Restore','untrash','fit',w.id)}</div>`).join('')}</div>`:''}<h2>Custom exercises</h2>${S.custom.length?`<div class="group">${S.custom.map((e,i)=>`<div class="line"><span>${esc(e.n)}<small>${esc(e.c)}</small></span>${btn('Rename','ren','fit',i)}${btn('Delete','delc','fit',i)}</div>`).join('')}</div>`:'<p>Add your own from the exercise list during a workout.</p>'}`}};
 const trashed=()=>[...new Map([...(window.cloud?.trash||[]),...(S.trash||[])].map(w=>[w.id,w])).values()].filter(w=>!S.workouts.some(x=>x.id==w.id));
+document.addEventListener('toggle',e=>{if(e.target.id=='more')more=e.target.open},true);
 addEventListener('storage',e=>{if(e.key==KEY&&e.newValue){Object.assign(S,JSON.parse(e.newValue));render()}});
 function found(){const v=$('#find').value.trim(),l=lib().filter(e=>(e.n+' '+e.c).toLowerCase().includes(v.toLowerCase()));
 $('#found').innerHTML=l.slice(0,v?8:4).map(e=>btn(`${esc(e.n)}<small>${esc(e.c)}</small>`,'addex','item',e.n)).join('')+(v&&!lib().some(e=>e.n.toLowerCase()==v.toLowerCase())?`<select id="cat" aria-label="Category">${Object.keys(LIB).map(c=>`<option>${c}</option>`).join('')}</select>${btn('Create exercise','newex','item',v)}`:'')}
